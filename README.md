@@ -159,3 +159,61 @@ flowchart TD
     MCU --> Motors
     MCU --> Drone
     MCU --> Cam
+
+```
+flowchart TD
+    %% NODE STYLES
+    classDef startend fill:#4ade80,stroke:#22c55e,stroke-width:2px,color:#0b1120,font-weight:bold;
+    classDef process fill:#1e293b,stroke:#334155,stroke-width:2px,color:#f1f5f9;
+    classDef decision fill:#3b82f6,stroke:#2563eb,stroke-width:2px,color:#fff;
+    classDef action fill:#f59e0b,stroke:#d97706,stroke-width:2px,color:#0b1120;
+    classDef sleep fill:#6366f1,stroke:#4f46e5,stroke-width:2px,color:#fff;
+
+    %% START & INITIALIZATION
+    Start([Wake Up / Power On]) :::startend --> Setup[Setup Hardware: Relays, Motors, Ultrasonic, Serial] :::process
+    Setup --> Wait5s[Wait 5 Seconds] :::process
+    Wait5s --> SensorRelayOn[Turn ON Sensor Relay] :::process
+    SensorRelayOn --> Wait40s[Wait 40 Seconds for Sensor Stabilization] :::process
+    
+    %% CONNECTIVITY & POWER CALCULATION
+    Wait40s --> ConnectWiFi[Connect to WiFi (STA) & Init ThingSpeak] :::process
+    ConnectWiFi --> CalcSleep[Read Main Battery Voltage & Calculate Sleep Duration] :::process
+    CalcSleep --> InitSensors[Initialize All Sensors] :::process
+    
+    %% SENSOR READ & UPLOAD (NORMAL LOOP)
+    InitSensors --> ReadSensors[Read All Sensors & Compute Derived Values\n(ESP32 calculates Average CO2/TVOC)] :::process
+    ReadSensors --> UploadAll[Upload Telemetry:\n1. Upload CH1 (500ms delay)\n2. Upload CH2 (500ms delay)\n3. Upload CH3 (500ms delay)\n4. Upload CH4] :::action
+    
+    %% CHECK TOGGLES
+    UploadAll --> ReadToggles[Read Toggles:\nCH4 F6 (Manual Charging)\nCH2 F8 (Deep Sleep Override)] :::process
+    
+    %% PRIORITY 1: DRONE CHARGING LOOP (DPS5005 UART)
+    ReadToggles --> CheckCharge{Is CH4 F6 == 1?\n(Manual Charging)} :::decision
+    CheckCharge -->|Yes| ChargeInit[Update CH3 F8 = 1 (Charging)\nTurn ON Charging Relay & Init UART2] :::process
+    ChargeInit --> ChargeLoop[Enter DPS5005 Charging Loop:\n- Read/Set Modbus UART\n- Track V/A/W Telemetry] :::action
+    ChargeLoop --> ChargeUpload[Every 30s: Upload CH3 & CH4 (Prioritized)] :::action
+    ChargeUpload --> ChargeWait[Wait 30 Seconds] :::process
+    ChargeWait --> ChargeExit{Charging Done/Fault?\nOR CH4 F6 == 0?} :::decision
+    ChargeExit -->|No| ChargeLoop
+    ChargeExit -->|Yes| ChargeShutdown[Shutdown DPS5005 & Relay\nUpdate CH3 F8 = 0, 2, or 3] :::process
+    
+    %% PRIORITY 2: MANUAL OVERRIDE LOOP (AP+STA)
+    CheckCharge -->|No| CheckManual{Is CH2 F8 == 1?\n(Deep Sleep Override)} :::decision
+    ChargeShutdown --> CheckManual
+    CheckManual -->|Yes| ManualInit[Set WiFi AP+STA Mode\nStart WebServer for Android App] :::process
+    ManualInit --> ManualLoop[Enter Manual Override Loop:\n- Handle Web Clients\n- Poll CH4 F4 (Motor: 20/40/60)\n- Poll CH4 F5 (Drone Fly Relay / Pin 10)] :::action
+    ManualLoop --> ManualWait[Wait 2 Seconds] :::process
+    ManualWait --> ManualExit{Is CH2 F8 == 0?} :::decision
+    ManualExit -->|No| ManualLoop
+    
+    %% DEEP SLEEP SEQUENCE
+    CheckManual -->|No| DeepSleep[Deep Sleep Sequence:\n- Disconnect WiFi\n- Turn OFF Sensor Relay] :::sleep
+    ManualExit -->|Yes| DeepSleep
+    DeepSleep --> SleepNow([Enter Deep Sleep based on Battery V]) :::startend
+    SleepNow -->|Wake Up via Timer| Start
+
+    %% STYLING CONNECTIONS
+    linkStyle 1,2,3,4,5,6,7,8,9,10 stroke:#475569,stroke-width:2px;
+    linkStyle 11,12,13 stroke:#f59e0b,stroke-width:2px;
+    linkStyle 14,15,16,17 stroke:#3b82f6,stroke-width:2px;
+    linkStyle 18,19,20,21,22 stroke:#6366f1,stroke-width:2px;
