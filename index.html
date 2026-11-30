@@ -214,6 +214,10 @@
   .charge-badge.idle .dot { background:#94a3b8; }
   .charge-badge.charging { background:rgba(74,222,128,0.15); color:#4ade80; border:1px solid rgba(74,222,128,0.4); }
   .charge-badge.charging .dot { background:#4ade80; box-shadow:0 0 8px #4ade80; animation: pulse 1.2s infinite; }
+  .charge-badge.full { background:rgba(59,130,246,0.15); color:#60a5fa; border:1px solid rgba(59,130,246,0.4); }
+  .charge-badge.full .dot { background:#60a5fa; }
+  .charge-badge.error { background:rgba(239,68,68,0.15); color:#ef4444; border:1px solid rgba(239,68,68,0.4); }
+  .charge-badge.error .dot { background:#ef4444; }
   @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
 
   .ultrasonic-scene {
@@ -259,10 +263,7 @@
   .leaflet-control-attribution a { color: #60a5fa !important; text-decoration: none; }
   .leaflet-control-attribution a:hover { text-decoration: underline; }
 
-  /* Hidden by default */
-  #adminPanel {
-    display: none;
-  }
+  #adminPanel { display: none; }
 
   .control-panel {
     display: flex; justify-content: space-between; align-items: flex-start; gap: 15px;
@@ -302,7 +303,6 @@
   input:checked + .slider { background-color: #22c55e; }
   input:checked + .slider:before { transform: translateX(24px); }
 
-  /* Photo Gallery */
   .photo-grid {
     display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
     gap: 16px; margin-top: 10px;
@@ -317,7 +317,6 @@
   .photo-item img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.2s; }
   .photo-item:hover img { transform: scale(1.05); }
 
-  /* Lightbox Modal */
   #lightbox {
     display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
     background: rgba(0, 0, 0, 0.85); z-index: 10000;
@@ -330,7 +329,6 @@
   }
   @keyframes zoomIn { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 
-  /* Login Modal */
   #loginModal {
     display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
     background: rgba(0, 0, 0, 0.75); z-index: 10001;
@@ -445,7 +443,6 @@
     </div>
   </div>
 
-  <!-- ADMIN PANEL (Hidden by default) -->
   <div class="card full-width" id="adminPanel" style="margin-top:20px;">
     <h3>🎮 Manual Control &amp; Commands <span id="warnManual"></span></h3>
     <div class="sub">Commands push immediately when Manual Mode is active.</div>
@@ -465,15 +462,6 @@
       </div>
 
       <div class="control-section">
-        <h4>Motor Control</h4>
-        <div class="btn-group">
-          <button class="ctrl-btn motor-btn" id="btnForward" onclick="setMotorState(5)">⬆ Forward</button>
-          <button class="ctrl-btn motor-btn" id="btnStop" onclick="setMotorState(7)">⏹ Stop</button>
-          <button class="ctrl-btn motor-btn" id="btnBackward" onclick="setMotorState(9)">⬇ Backward</button>
-        </div>
-      </div>
-
-      <div class="control-section">
         <h4>Drone Commands</h4>
         <div class="toggle-container">
           <span class="toggle-label">OFF</span>
@@ -483,9 +471,8 @@
           </label>
           <span class="toggle-label">ON</span>
         </div>
-        <div style="font-size:10px; color:#64748b; margin-top:5px;">Drone Power Relay</div>
+        <div style="font-size:10px; color:#64748b; margin-top:5px;">Drone Fly (Status only)</div>
 
-        <!-- Surveillance Toggle (Read-Only) -->
         <div class="toggle-container" style="margin-top:8px; opacity: 0.5;">
           <span class="toggle-label">OFF</span>
           <label class="switch">
@@ -496,7 +483,6 @@
         </div>
         <div style="font-size:10px; color:#64748b; margin-top:5px;">📸 Surveillance (Read-Only)</div>
 
-        <!-- Manual Charging Toggle (Always Enabled) -->
         <div class="toggle-container" style="margin-top:8px;">
           <span class="toggle-label">OFF</span>
           <label class="switch">
@@ -524,22 +510,17 @@
     </div>
   </div>
 
-  <!-- DRONE PHOTOS SECTION -->
   <div class="card full-width" style="margin-top:20px;">
     <h3>📸 Drone Surveillance Photos <span id="warnPhotos"></span></h3>
     <div class="sub">Images loaded from <code>drone_img/</code> folder. Click to zoom.</div>
-    <div class="photo-grid" id="photoGrid">
-      <!-- Images will be loaded here dynamically -->
-    </div>
+    <div class="photo-grid" id="photoGrid"></div>
   </div>
 </div>
 
-<!-- Lightbox Overlay -->
 <div id="lightbox" onclick="closeLightbox()">
   <img id="lightbox-img" src="" alt="Zoomed Photo">
 </div>
 
-<!-- Custom Login Modal -->
 <div id="loginModal">
   <div class="login-box">
     <h2>🔐 Admin Login</h2>
@@ -563,7 +544,6 @@ const STATIC_LAT = 43.47043572;
 const STATIC_LON = -80.54280196;
 const STATIC_ZOOM = 15;
 
-// Admin credentials
 const ADMIN_USER = "Admin";
 const ADMIN_PASS = "ERABL@UW2026";
 let isAdmin = false;
@@ -573,8 +553,8 @@ const GROUPS = [
   { key: 'humidity', name: 'Humidity', unit: '%', datasets: [{ key: 'shtHum', label: 'SHT31', color: '#60a5fa' }, { key: 'bmeHum', label: 'BME680', color: '#f472b6' }] },
   { key: 'pressure', name: 'Pressure', unit: 'hPa', datasets: [{ key: 'bmePress', label: 'BME680', color: '#a78bfa' }] },
   { key: 'gas', name: 'Gas Resistance', unit: 'kΩ', datasets: [{ key: 'bmeGas', label: 'BME680', color: '#22d3ee' }] },
-  { key: 'eco2', name: 'eCO₂', unit: 'ppm', datasets: [{ key: 'ccsCO2', label: 'CCS811', color: '#f87171' }, { key: 'sgpCO2', label: 'SGP30', color: '#fde047' }] },
-  { key: 'tvoc', name: 'TVOC', unit: 'ppb', datasets: [{ key: 'ccsTVOC', label: 'CCS811', color: '#facc15' }, { key: 'sgpTVOC', label: 'SGP30', color: '#22d3ee' }] }
+  { key: 'eco2', name: 'eCO₂', unit: 'ppm', datasets: [{ key: 'avgCO2', label: 'Average', color: '#f87171' }] },
+  { key: 'tvoc', name: 'TVOC', unit: 'ppb', datasets: [{ key: 'avgTVOC', label: 'Average', color: '#facc15' }] }
 ];
 
 const RANGE_LABELS = { '24H': '24H', '7D': '7D', '1M': '1M', '6M': '6M', '1Y': '1Y', 'ALL': 'All' };
@@ -584,7 +564,7 @@ const RANGE_HOURS = { '24H': 24, '7D': 24*7, '1M': 24*30, '6M': 24*180, '1Y': 24
 let allMergedData = [];
 let globalRange = '24H';
 
-let commandState = { manualMode: 0, chargeCmd: 0, droneStatus: 0, motorCmd: 7, surveillance: 0, dronePower: 0 };
+let commandState = { manualMode: 0, chargeCmd: 0, droneStatus: 0, droneFly: 0 };
 let latestData = {};
 
 const cardStates = {
@@ -595,8 +575,8 @@ const cardStates = {
 };
 
 let isBatteryChart = false, isSolarChart = false;
-let pendingMotor = 7, pendingSleep = 0, pendingSurv = 0, pendingPower = 0, pendingCharge = 0;
-let cooldownTimer = null, motorPushTimer = null;
+let pendingSleep = 0, pendingSurv = 0, pendingPower = 0, pendingCharge = 0;
+let cooldownTimer = null;
 
 let toastTimer = null;
 function showToast(msg, isError) {
@@ -607,10 +587,8 @@ function showToast(msg, isError) {
   toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
 }
 
-// Admin Authentication Modals
 function openLoginModal() {
   if (isAdmin) {
-    // If already logged in, this button acts as logout
     isAdmin = false;
     document.getElementById('adminPanel').style.display = 'none';
     document.getElementById('adminBtn').textContent = '🔒 Admin Login';
@@ -618,21 +596,17 @@ function openLoginModal() {
     document.getElementById('adminBtn').classList.add('btn');
     showToast('Logged out.');
   } else {
-    // Show login modal
     document.getElementById('loginModal').style.display = 'flex';
     document.getElementById('adminUser').value = '';
     document.getElementById('adminPass').value = '';
   }
 }
 
-function closeLoginModal() {
-  document.getElementById('loginModal').style.display = 'none';
-}
+function closeLoginModal() { document.getElementById('loginModal').style.display = 'none'; }
 
 function submitLogin() {
   const user = document.getElementById('adminUser').value;
   const pass = document.getElementById('adminPass').value;
-  
   if (user === ADMIN_USER && pass === ADMIN_PASS) {
     isAdmin = true;
     document.getElementById('adminPanel').style.display = 'block';
@@ -646,10 +620,7 @@ function submitLogin() {
   }
 }
 
-// Allow pressing "Enter" to submit login
-document.getElementById('adminPass').addEventListener('keypress', function (e) {
-  if (e.key === 'Enter') submitLogin();
-});
+document.getElementById('adminPass').addEventListener('keypress', function (e) { if (e.key === 'Enter') submitLogin(); });
 
 function updateLocalState() {
   pendingSleep  = document.getElementById('manualModeToggle').checked  ? 1 : 0;
@@ -657,39 +628,9 @@ function updateLocalState() {
   pendingCharge = document.getElementById('manualChargeToggle').checked ? 1 : 0;
 }
 
-function syncManualModeUI() {
-  const isManual = commandState.manualMode === 1;
-  document.querySelectorAll('.motor-btn').forEach(b => { b.classList.toggle('disabled', !isManual); b.disabled = !isManual; });
-  document.getElementById('dronePowerToggle').disabled = !isManual;
-}
-
 async function pushSingleField(writeKey, fieldNum, value) {
   const url = `https://api.thingspeak.com/update?api_key=${writeKey}&field${fieldNum}=${encodeURIComponent(value)}`;
   try { const res = await fetch(url); return res.ok; } catch (e) { return false; }
-}
-
-function setMotorState(cmd, fromSync = false) {
-  pendingMotor = cmd;
-  document.querySelectorAll('.motor-btn').forEach(b => b.classList.remove('active'));
-  let id = 'btnStop';
-  if (cmd === 5) id = 'btnForward';
-  if (cmd === 9) id = 'btnBackward';
-  const el = document.getElementById(id);
-  if (el) el.classList.add('active');
-  if (fromSync) return;
-
-  if (commandState.manualMode !== 1) { showToast('Enable Manual Mode first.', true); return; }
-  if (motorPushTimer) clearTimeout(motorPushTimer);
-  motorPushTimer = setTimeout(async () => {
-    motorPushTimer = null;
-    const ok = await pushSingleField(CH4.writeKey, 4, pendingMotor);
-    if (ok) {
-      const action = cmd === 5 ? 'Forward' : cmd === 9 ? 'Backward' : 'Stop';
-      showToast(`Motor → ${action}`);
-    } else {
-      showToast('Push failed (rate limit?)', true);
-    }
-  }, 800);
 }
 
 async function onToggleChange(toggleId) {
@@ -698,40 +639,23 @@ async function onToggleChange(toggleId) {
   if (toggleId === 'manualModeToggle') {
     const ok = await pushSingleField(CH2.writeKey, 8, pendingSleep);
     commandState.manualMode = pendingSleep;
-    syncManualModeUI();
     showToast(pendingSleep ? 'Manual Mode ON' : 'Manual Mode OFF');
     return;
   }
 
   if (toggleId === 'manualChargeToggle') {
-    const ok = await pushSingleField(CH4.writeKey, 2, pendingCharge);
+    const ok = await pushSingleField(CH4.writeKey, 6, pendingCharge);
     if (ok) showToast(`Charging → ${pendingCharge ? 'ON' : 'OFF'}`);
     else showToast('Push failed.', true);
     return;
   }
-
-  if (commandState.manualMode !== 1) {
-    showToast('Enable Manual Mode first.', true);
-    document.getElementById(toggleId).checked = !document.getElementById(toggleId).checked;
-    updateLocalState(); return;
-  }
-  
-  const ok = await pushSingleField(CH4.writeKey, 6, pendingPower);
-  if (ok) showToast(`Drone Power → ${pendingPower ? 'ON' : 'OFF'}`);
-  else showToast('Push failed.', true);
 }
 
 async function pushCommands() {
   const btn = document.getElementById('pushCommandsBtn');
   if (btn.disabled) return; btn.textContent = 'Sending...'; btn.disabled = true;
   try {
-    const fields4 = [];
-    if (pendingSleep === 1) { 
-      fields4.push(`field4=${pendingMotor}`, `field6=${pendingPower}`, `field2=${pendingCharge}`); 
-    } else { 
-      fields4.push(`field4=7`, `field6=0`, `field2=${pendingCharge}`); 
-    }
-    const url4 = `https://api.thingspeak.com/update?api_key=${CH4.writeKey}&` + fields4.join('&');
+    const url4 = `https://api.thingspeak.com/update?api_key=${CH4.writeKey}&field6=${pendingCharge}`;
     const url2 = `https://api.thingspeak.com/update?api_key=${CH2.writeKey}&field8=${pendingSleep}`;
     
     await Promise.all([fetch(url4), fetch(url2)]);
@@ -747,26 +671,14 @@ async function pushCommands() {
 }
 
 function syncUIState() {
-  // Only update toggles if Admin Panel is visible
   if (!isAdmin) return;
-
   document.getElementById('manualModeToggle').checked  = commandState.manualMode === 1;
-  document.getElementById('surveillanceToggle').checked = commandState.surveillance === 1;
-  document.getElementById('dronePowerToggle').checked   = commandState.dronePower === 1;
+  document.getElementById('dronePowerToggle').checked   = commandState.droneFly === 1;
   document.getElementById('manualChargeToggle').checked = commandState.chargeCmd === 1;
   
   pendingSleep = commandState.manualMode === 1 ? 1 : 0; 
-  pendingSurv = commandState.surveillance === 1 ? 1 : 0;
-  pendingPower = commandState.dronePower === 1 ? 1 : 0; 
+  pendingPower = commandState.droneFly === 1 ? 1 : 0; 
   pendingCharge = commandState.chargeCmd === 1 ? 1 : 0;
-  
-  if (commandState.motorCmd) {
-    if (commandState.motorCmd === 5 || commandState.motorCmd === 7 || commandState.motorCmd === 9) {
-      setMotorState(commandState.motorCmd, true);
-    }
-  }
-  
-  syncManualModeUI();
 }
 
 function filterByRange(data, range) {
@@ -789,22 +701,30 @@ function formatFullTimestamp(date) { return new Date(date).toLocaleString('en-US
 
 function computeChartWidth(numPoints, containerWidth) {
   if (numPoints <= 20) return Math.max(containerWidth || 400, 400);
-  // Cap the max width at 2500px so it doesn't crash on massive datasets
-  return Math.min(2500, Math.max(containerWidth || 400, numPoints * 8)); 
+  return Math.min(3000, Math.max(containerWidth || 400, numPoints * 4)); 
 }
 
 function renderScrollableChart(canvas, wrapper, labels, datasets, yMin, yMax, rawDates) {
   wrapper.style.width = computeChartWidth(labels.length, wrapper.parentElement.clientWidth) + 'px';
   wrapper.style.height = (wrapper.clientHeight || 240) + 'px';
+  
+  // Dynamically hide dots if too many points to prevent browser crash
+  const pointRadius = labels.length > 50 ? 0 : 2;
+  datasets.forEach(ds => ds.pointRadius = pointRadius);
+
   const yOpts = { grid: { color: '#1e293b' }, ticks: { color: '#94a3b8', font: { size: 9 } } };
   if (yMin !== undefined) yOpts.suggestedMin = yMin; if (yMax !== undefined) yOpts.suggestedMax = yMax;
-  const chart = new Chart(canvas.getContext('2d'), {
+
+  if (canvas.chartInstance) canvas.chartInstance.destroy();
+
+  canvas.chartInstance = new Chart(canvas.getContext('2d'), {
     type: 'line', data: { labels, datasets },
     options: { responsive: true, maintainAspectRatio: false, animation: false, interaction: { mode: 'index', intersect: false, axis: 'x' },
       plugins: { legend: { labels: { color: '#94a3b8', font: { size: 10 }, boxWidth: 12 } }, tooltip: { backgroundColor: 'rgba(15, 23, 42, 0.95)', titleColor: '#f1f5f9', bodyColor: '#e2e8f0', borderColor: '#334155', borderWidth: 1, padding: 10, cornerRadius: 6, displayColors: true, boxWidth: 8, boxHeight: 8, boxPadding: 4, callbacks: { title: items => items.length && rawDates && rawDates[items[0].dataIndex] ? formatFullTimestamp(rawDates[items[0].dataIndex]) : (items[0].label || ''), label: ctx => ctx.parsed.y !== null && !isNaN(ctx.parsed.y) ? `${ctx.dataset.label}: ${Number(ctx.parsed.y).toFixed(2)}` : null } } },
       scales: { x: { type: 'category', ticks: { color: '#94a3b8', maxTicksLimit: Math.max(6, Math.min(20, Math.floor(labels.length / 5) || 6)), font: { size: 9 }, maxRotation: 45, autoSkip: true }, grid: { display: false } }, y: yOpts } }
   });
-  chart.__rawDates = rawDates; return chart;
+  canvas.chartInstance.__rawDates = rawDates; 
+  return canvas.chartInstance;
 }
 
 function buildRangeButtonsHTML(cardKey) {
@@ -856,7 +776,7 @@ function downsampleData(data, maxPoints) {
     let chunk = data.slice(i, i + step);
     let avg = {};
     
-    const keys = ['shtTemp','shtHum','bmeTemp','bmeHum','bmePress','bmeGas','ccsCO2','ccsTVOC',
+    const keys = ['shtTemp','shtHum','bmeTemp','bmeHum','bmePress','bmeGas','avgCO2','avgTVOC',
                   'solarV','solarA','solarW','battV','battA','battW','droneV','ultraLeft','ultraRight','lux',
                   'accX','accY','accZ','sleepSec'];
                   
@@ -866,7 +786,7 @@ function downsampleData(data, maxPoints) {
       avg[k] = count > 0 ? sum / count : null;
     });
     
-    avg.t = chunk[0].t; // Keep the first timestamp of the chunk
+    avg.t = chunk[0].t; 
     result.push(avg);
   }
   return result;
@@ -886,29 +806,38 @@ async function fetchChannels() {
     const feeds1 = responses[0].feeds || [], feeds2 = responses[1].feeds || [], feeds3 = responses[2].feeds || [], feeds4 = responses[3].feeds || [];
 
     commandState.manualMode   = latestNonNull(feeds2, 'field8', parseInt) ?? 0;
-    commandState.chargeCmd    = latestNonNull(feeds4, 'field2', parseInt) ?? 0;
-    commandState.droneStatus  = latestNonNull(feeds4, 'field3', parseInt) ?? 0;
-    commandState.motorCmd     = latestNonNull(feeds4, 'field4', v => parseInt(v)) || 7;
-    commandState.surveillance = latestNonNull(feeds4, 'field5', parseInt) ?? 0;
-    commandState.dronePower   = latestNonNull(feeds4, 'field6', parseInt) ?? 0;
+    commandState.chargeCmd    = latestNonNull(feeds4, 'field6', parseInt) ?? 0;
+    commandState.droneStatus  = latestNonNull(feeds3, 'field8', parseInt) ?? 0;
+    commandState.droneFly     = latestNonNull(feeds4, 'field5', parseInt) ?? 0;
 
     latestData = {
       shtTemp: latestNonNull(feeds1, 'field1', parseFloat), shtHum: latestNonNull(feeds1, 'field2', parseFloat),
       bmeTemp: latestNonNull(feeds1, 'field3', parseFloat), bmeHum: latestNonNull(feeds1, 'field4', parseFloat),
       bmePress: latestNonNull(feeds1, 'field5', parseFloat), bmeGas: latestNonNull(feeds1, 'field6', parseFloat),
-      ccsCO2: latestNonNull(feeds1, 'field7', parseFloat), ccsTVOC: latestNonNull(feeds1, 'field8', parseFloat),
+      avgCO2: latestNonNull(feeds1, 'field7', parseFloat), avgTVOC: latestNonNull(feeds1, 'field8', parseFloat),
       solarV: latestNonNull(feeds2, 'field1', parseFloat), solarA: latestNonNull(feeds2, 'field2', parseFloat), solarW: latestNonNull(feeds2, 'field3', parseFloat),
       battV: latestNonNull(feeds2, 'field4', parseFloat), battA: latestNonNull(feeds2, 'field5', parseFloat), battW: latestNonNull(feeds2, 'field6', parseFloat),
       sleepSec: latestNonNull(feeds2, 'field7', parseFloat),
-      lux: latestNonNull(feeds3, 'field1', parseFloat), accX: latestNonNull(feeds3, 'field2', parseFloat), accY: latestNonNull(feeds3, 'field3', parseFloat), accZ: latestNonNull(feeds3, 'field4', parseFloat),
-      sgpCO2: latestNonNull(feeds3, 'field7', parseFloat), sgpTVOC: latestNonNull(feeds3, 'field8', parseFloat),
-      droneV: latestNonNull(feeds4, 'field1', parseFloat), ultraLeft: latestNonNull(feeds4, 'field7', parseFloat), ultraRight: latestNonNull(feeds4, 'field8', parseFloat)
+      lux: latestNonNull(feeds3, 'field1', parseFloat), droneV: latestNonNull(feeds3, 'field2', parseFloat),
+      droneA: latestNonNull(feeds3, 'field3', parseFloat), droneW: latestNonNull(feeds3, 'field4', parseFloat),
+      ultraLeft: latestNonNull(feeds4, 'field7', parseFloat), ultraRight: latestNonNull(feeds4, 'field8', parseFloat),
+      accX: 0, accY: 0, accZ: 0 // Parse Accel XYZ from Field 7
     };
 
-    const data1 = feeds1.map(f => { const t = new Date(f.created_at); return { t, shtTemp: parseFloat(f.field1)||null, shtHum: parseFloat(f.field2)||null, bmeTemp: parseFloat(f.field3)||null, bmeHum: parseFloat(f.field4)||null, bmePress: parseFloat(f.field5)||null, bmeGas: parseFloat(f.field6)||null, ccsCO2: parseFloat(f.field7)||null, ccsTVOC: parseFloat(f.field8)||null }; }).filter(r => !isNaN(r.t.getTime()));
+    const accStr = latestNonNull(feeds3, 'field7');
+    if (accStr && accStr.includes(',')) {
+      const parts = accStr.split(',');
+      if (parts.length === 3) { latestData.accX = parseFloat(parts[0]) || 0; latestData.accY = parseFloat(parts[1]) || 0; latestData.accZ = parseFloat(parts[2]) || 0; }
+    }
+
+    const data1 = feeds1.map(f => { const t = new Date(f.created_at); return { t, shtTemp: parseFloat(f.field1)||null, shtHum: parseFloat(f.field2)||null, bmeTemp: parseFloat(f.field3)||null, bmeHum: parseFloat(f.field4)||null, bmePress: parseFloat(f.field5)||null, bmeGas: parseFloat(f.field6)||null, avgCO2: parseFloat(f.field7)||null, avgTVOC: parseFloat(f.field8)||null }; }).filter(r => !isNaN(r.t.getTime()));
     const data2 = feeds2.map(f => { const t = new Date(f.created_at); return { t, solarV: parseFloat(f.field1)||null, solarA: parseFloat(f.field2)||null, solarW: parseFloat(f.field3)||null, battV: parseFloat(f.field4)||null, battA: parseFloat(f.field5)||null, battW: parseFloat(f.field6)||null, sleepSec: parseFloat(f.field7)||null }; }).filter(r => !isNaN(r.t.getTime()));
-    const data3 = feeds3.map(f => { const t = new Date(f.created_at); return { t, lux: parseFloat(f.field1)||null, accX: parseFloat(f.field2)||null, accY: parseFloat(f.field3)||null, accZ: parseFloat(f.field4)||null, sgpCO2: parseFloat(f.field7)||null, sgpTVOC: parseFloat(f.field8)||null }; }).filter(r => !isNaN(r.t.getTime()));
-    const data4 = feeds4.map(f => { const t = new Date(f.created_at); return { t, droneV: parseFloat(f.field1)||null, ultraLeft: parseFloat(f.field7)||null, ultraRight: parseFloat(f.field8)||null }; }).filter(r => !isNaN(r.t.getTime()));
+    const data3 = feeds3.map(f => { 
+      const t = new Date(f.created_at); let ax=null, ay=null, az=null;
+      if (f.field7 && f.field7.includes(',')) { const p = f.field7.split(','); ax=parseFloat(p[0]); ay=parseFloat(p[1]); az=parseFloat(p[2]); }
+      return { t, lux: parseFloat(f.field1)||null, droneV: parseFloat(f.field2)||null, droneA: parseFloat(f.field3)||null, droneW: parseFloat(f.field4)||null, accX: ax, accY: ay, accZ: az }; 
+    }).filter(r => !isNaN(r.t.getTime()));
+    const data4 = feeds4.map(f => { const t = new Date(f.created_at); return { t, ultraLeft: parseFloat(f.field7)||null, ultraRight: parseFloat(f.field8)||null }; }).filter(r => !isNaN(r.t.getTime()));
 
     allMergedData = mergeN([data1, data2, data3, data4]);
     
@@ -1023,22 +952,20 @@ function updatePhotoGallery() {
   }, 1000);
 }
 
-function closeLightbox() {
-  document.getElementById('lightbox').style.display = 'none';
-}
+function closeLightbox() { document.getElementById('lightbox').style.display = 'none'; }
 
 function updateEnvCard(cardKey) {
   const group = GROUPS.find(g => g.key === cardKey), state = cardStates[cardKey];
   let data = filterByRange(allMergedData, state.range);
-  if (state.range !== '24H' && state.range !== '7D') { data = downsampleData(data, 400); }
+  // ALWAYS downsample if over 500 points to prevent Chart.js crash
+  if (data.length > 500) { data = downsampleData(data, 500); }
   
   const wrapper = document.getElementById(`wrapper-${cardKey}`), canvas = document.getElementById(`chart-${cardKey}`);
   if (!wrapper || !canvas) return;
-  const datasets = group.datasets.map(ds => ({ label: ds.label, data: data.map(r => (r[ds.key] !== null && Number.isFinite(r[ds.key])) ? r[ds.key] : null), borderColor: ds.color, backgroundColor: ds.color + '33', borderWidth: 2, pointRadius: 2, tension: 0.2, spanGaps: true }));
+  const datasets = group.datasets.map(ds => ({ label: ds.label, data: data.map(r => (r[ds.key] !== null && Number.isFinite(r[ds.key])) ? r[ds.key] : null), borderColor: ds.color, backgroundColor: ds.color + '33', borderWidth: 2, tension: 0.2, spanGaps: true }));
   const allVals = datasets.flatMap(d => d.data.filter(v => v !== null));
   let minVal = Math.min(...allVals), maxVal = Math.max(...allVals); if (!isFinite(minVal)) { minVal=0; maxVal=1; }
   const pad = (maxVal - minVal) * 0.1 || 1;
-  if (state.chart) state.chart.destroy();
   state.chart = renderScrollableChart(canvas, wrapper, data.map(r => formatXLabel(r.t, state.range)), datasets, Math.max(0, minVal - pad), maxVal + pad, data.map(r => r.t));
 }
 
@@ -1051,11 +978,11 @@ function createBatteryGaugeAndTrend() { cardStates.battery.gauge = createGreenGa
 function updateBatteryChart() {
   const state = cardStates.battery;
   let data = filterByRange(allMergedData, state.range);
-  if (state.range !== '24H' && state.range !== '7D') { data = downsampleData(data, 400); }
+  if (data.length > 500) { data = downsampleData(data, 500); }
 
   const wrapper = document.getElementById('batteryWrapper'), canvas = document.getElementById('batteryLineChart'); if (!wrapper || !canvas) return;
-  const datasets = [{ label:'Voltage (V)', data: data.map(r => r.battV ?? null), borderColor:'#3b82f6', borderWidth:2, pointRadius:2, tension:0.2, spanGaps:true }, { label:'Current (A)', data: data.map(r => r.battA ?? null), borderColor:'#8b5cf6', borderWidth:2, pointRadius:2, tension:0.2, spanGaps:true }, { label:'Power (W)', data: data.map(r => r.battW ?? null), borderColor:'#ec4899', borderWidth:2, pointRadius:2, tension:0.2, spanGaps:true }, { label:'SoC (%)', data: data.map(r => r.battV != null ? voltageToSOC(r.battV) : null), borderColor:'#14b8a6', borderWidth:2, pointRadius:2, tension:0.2, spanGaps:true }];
-  if (state.chart) state.chart.destroy(); state.chart = renderScrollableChart(canvas, wrapper, data.map(r => formatXLabel(r.t, state.range)), datasets, 0, undefined, data.map(r => r.t));
+  const datasets = [{ label:'Voltage (V)', data: data.map(r => r.battV ?? null), borderColor:'#3b82f6', borderWidth:2, tension:0.2, spanGaps:true }, { label:'Current (A)', data: data.map(r => r.battA ?? null), borderColor:'#8b5cf6', borderWidth:2, tension:0.2, spanGaps:true }, { label:'Power (W)', data: data.map(r => r.battW ?? null), borderColor:'#ec4899', borderWidth:2, tension:0.2, spanGaps:true }, { label:'SoC (%)', data: data.map(r => r.battV != null ? voltageToSOC(r.battV) : null), borderColor:'#14b8a6', borderWidth:2, tension:0.2, spanGaps:true }];
+  state.chart = renderScrollableChart(canvas, wrapper, data.map(r => formatXLabel(r.t, state.range)), datasets, 0, undefined, data.map(r => r.t));
 }
 
 function createSolarCard() {
@@ -1067,11 +994,11 @@ function createSolarGaugeAndTrend() { cardStates.solar.gauge = createStandardGau
 function updateSolarChart() {
   const state = cardStates.solar;
   let data = filterByRange(allMergedData, state.range);
-  if (state.range !== '24H' && state.range !== '7D') { data = downsampleData(data, 400); }
+  if (data.length > 500) { data = downsampleData(data, 500); }
 
   const wrapper = document.getElementById('solarWrapper'), canvas = document.getElementById('solarLineChart'); if (!wrapper || !canvas) return;
-  const datasets = [{ label:'Voltage (V)', data: data.map(r => r.solarV ?? null), borderColor:'#f59e0b', borderWidth:2, pointRadius:2, tension:0.2, spanGaps:true }, { label:'Current (A)', data: data.map(r => r.solarA ?? null), borderColor:'#f97316', borderWidth:2, pointRadius:2, tension:0.2, spanGaps:true }, { label:'Power (W)', data: data.map(r => r.solarW ?? null), borderColor:'#ef4444', borderWidth:2, pointRadius:2, tension:0.2, spanGaps:true }];
-  if (state.chart) state.chart.destroy(); state.chart = renderScrollableChart(canvas, wrapper, data.map(r => formatXLabel(r.t, state.range)), datasets, 0, undefined, data.map(r => r.t));
+  const datasets = [{ label:'Voltage (V)', data: data.map(r => r.solarV ?? null), borderColor:'#f59e0b', borderWidth:2, tension:0.2, spanGaps:true }, { label:'Current (A)', data: data.map(r => r.solarA ?? null), borderColor:'#f97316', borderWidth:2, tension:0.2, spanGaps:true }, { label:'Power (W)', data: data.map(r => r.solarW ?? null), borderColor:'#ef4444', borderWidth:2, tension:0.2, spanGaps:true }];
+  state.chart = renderScrollableChart(canvas, wrapper, data.map(r => formatXLabel(r.t, state.range)), datasets, 0, undefined, data.map(r => r.t));
 }
 
 function createDroneCard() {
@@ -1083,39 +1010,39 @@ function createDroneGaugeAndTrend() { cardStates.drone.gauge = createGreenGauge(
 function updateDroneChart() {
   const state = cardStates.drone;
   let data = filterByRange(allMergedData, state.range);
-  if (state.range !== '24H' && state.range !== '7D') { data = downsampleData(data, 400); }
+  if (data.length > 500) { data = downsampleData(data, 500); }
 
   const wrapper = document.getElementById('droneWrapper'), canvas = document.getElementById('droneLineChart'); if (!wrapper || !canvas) return;
-  const datasets = [{ label:'Voltage (V)', data: data.map(r => r.droneV ?? null), borderColor:'#a78bfa', borderWidth:2, pointRadius:2, tension:0.2, spanGaps:true }, { label:'SoC (%)', data: data.map(r => r.droneV != null ? voltageToSOC(r.droneV) : null), borderColor:'#14b8a6', borderWidth:2, pointRadius:2, tension:0.2, spanGaps:true }];
-  if (state.chart) state.chart.destroy(); state.chart = renderScrollableChart(canvas, wrapper, data.map(r => formatXLabel(r.t, state.range)), datasets, 0, undefined, data.map(r => r.t));
+  const datasets = [{ label:'Voltage (V)', data: data.map(r => r.droneV ?? null), borderColor:'#a78bfa', borderWidth:2, tension:0.2, spanGaps:true }, { label:'SoC (%)', data: data.map(r => r.droneV != null ? voltageToSOC(r.droneV) : null), borderColor:'#14b8a6', borderWidth:2, tension:0.2, spanGaps:true }];
+  state.chart = renderScrollableChart(canvas, wrapper, data.map(r => formatXLabel(r.t, state.range)), datasets, 0, undefined, data.map(r => r.t));
 }
 
 function updateAccChart() {
   const state = cardStates.acc;
   let data = filterByRange(allMergedData, state.range);
-  if (state.range !== '24H' && state.range !== '7D') { data = downsampleData(data, 400); }
+  if (data.length > 500) { data = downsampleData(data, 500); }
 
   const wrapper = document.getElementById('accWrapper'), canvas = document.getElementById('accChart'); if (!wrapper || !canvas) return;
-  const datasets = ['accX','accY','accZ'].map((key,i) => ({ label: key.replace('acc',''), data: data.map(r => r[key] ?? null), borderColor: ['#4ade80','#60a5fa','#fb923c'][i], borderWidth: 2, pointRadius: 2, tension: 0.2, spanGaps: true }));
-  if (state.chart) state.chart.destroy(); state.chart = renderScrollableChart(canvas, wrapper, data.map(r => formatXLabel(r.t, state.range)), datasets, -20, 20, data.map(r => r.t));
+  const datasets = ['accX','accY','accZ'].map((key,i) => ({ label: ['X','Y','Z'][i], data: data.map(r => r[key] ?? null), borderColor: ['#4ade80','#60a5fa','#fb923c'][i], borderWidth: 2, tension: 0.2, spanGaps: true }));
+  state.chart = renderScrollableChart(canvas, wrapper, data.map(r => formatXLabel(r.t, state.range)), datasets, -20, 20, data.map(r => r.t));
 }
 function updateLightChart() {
   const state = cardStates.light;
   let data = filterByRange(allMergedData, state.range);
-  if (state.range !== '24H' && state.range !== '7D') { data = downsampleData(data, 400); }
+  if (data.length > 500) { data = downsampleData(data, 500); }
 
   const wrapper = document.getElementById('lightWrapper'), canvas = document.getElementById('lightChart'); if (!wrapper || !canvas) return;
-  const datasets = [{ label: 'Lux', data: data.map(r => r.lux ?? null), borderColor: '#facc15', backgroundColor: '#facc1533', borderWidth: 2, pointRadius: 2, tension: 0.2, spanGaps: true, fill: true }];
-  if (state.chart) state.chart.destroy(); state.chart = renderScrollableChart(canvas, wrapper, data.map(r => formatXLabel(r.t, state.range)), datasets, 0, undefined, data.map(r => r.t));
+  const datasets = [{ label: 'Lux', data: data.map(r => r.lux ?? null), borderColor: '#facc15', backgroundColor: '#facc1533', borderWidth: 2, tension: 0.2, spanGaps: true, fill: true }];
+  state.chart = renderScrollableChart(canvas, wrapper, data.map(r => formatXLabel(r.t, state.range)), datasets, 0, undefined, data.map(r => r.t));
 }
 function updateSleepChart() {
   const state = cardStates.sleep;
   let data = filterByRange(allMergedData, state.range);
-  if (state.range !== '24H' && state.range !== '7D') { data = downsampleData(data, 400); }
+  if (data.length > 500) { data = downsampleData(data, 500); }
 
   const wrapper = document.getElementById('sleepWrapper'), canvas = document.getElementById('sleepChart'); if (!wrapper || !canvas) return;
-  const datasets = [{ label: 'Sleep (min)', data: data.map(r => (r.sleepSec != null && Number.isFinite(r.sleepSec)) ? r.sleepSec/60 : null), borderColor: '#6366f1', backgroundColor: '#6366f133', borderWidth: 2, pointRadius: 2, tension: 0.2, spanGaps: true, fill: true }];
-  if (state.chart) state.chart.destroy(); state.chart = renderScrollableChart(canvas, wrapper, data.map(r => formatXLabel(r.t, state.range)), datasets, 0, undefined, data.map(r => r.t));
+  const datasets = [{ label: 'Sleep (min)', data: data.map(r => (r.sleepSec != null && Number.isFinite(r.sleepSec)) ? r.sleepSec/60 : null), borderColor: '#6366f1', backgroundColor: '#6366f133', borderWidth: 2, tension: 0.2, spanGaps: true, fill: true }];
+  state.chart = renderScrollableChart(canvas, wrapper, data.map(r => formatXLabel(r.t, state.range)), datasets, 0, undefined, data.map(r => r.t));
 }
 
 function trackColors(steps, isGreen) {
@@ -1142,7 +1069,6 @@ function updateGaugesAndStats() {
   const last = latestData;
   const $ = id => document.getElementById(id);
 
-  // Battery
   const bV = last.battV ?? 0, bA = last.battA ?? 0, bW = last.battW ?? 0;
   const soc = voltageToSOC(bV);
   if ($('battVoltageDisplay')) $('battVoltageDisplay').textContent = bV.toFixed(2);
@@ -1158,7 +1084,6 @@ function updateGaugesAndStats() {
     cardStates.battery.trend.update('none');
   }
 
-  // Solar
   const sV = last.solarV ?? 0, sA = last.solarA ?? 0, sW = last.solarW ?? 0;
   if ($('solarVoltageDisplay')) $('solarVoltageDisplay').textContent = sV.toFixed(1);
   if ($('solarStatusDisplay'))  $('solarStatusDisplay').textContent = sV < 1.0 ? 'Night Mode' : 'Harvesting';
@@ -1178,7 +1103,6 @@ function updateGaugesAndStats() {
     cardStates.solar.trend.update('none');
   }
 
-  // Drone
   const dV = last.droneV;
   if (dV !== null && dV !== undefined) {
     const dSoc = voltageToSOC(dV);
@@ -1192,11 +1116,13 @@ function updateGaugesAndStats() {
     if ($('dronePctStat'))        $('dronePctStat').textContent = '--';
   }
 
-  // Charging Badge
   if ($('droneStatusBadge') && $('droneStatusText')) {
-    const isCharging = commandState.droneStatus === 1;
-    $('droneStatusBadge').className = 'charge-badge ' + (isCharging ? 'charging' : 'idle');
-    $('droneStatusText').textContent = isCharging ? 'Charging' : 'Idle';
+    let text = 'Idle', cls = 'idle';
+    if (commandState.droneStatus === 1) { text = 'Charging'; cls = 'charging'; }
+    else if (commandState.droneStatus === 2) { text = 'Full'; cls = 'full'; }
+    else if (commandState.droneStatus === 3) { text = 'Error'; cls = 'error'; }
+    $('droneStatusBadge').className = 'charge-badge ' + cls;
+    $('droneStatusText').textContent = text;
   }
 
   if (cardStates.drone.trend) {
@@ -1206,7 +1132,6 @@ function updateGaugesAndStats() {
     cardStates.drone.trend.update('none');
   }
 
-  // Ultrasonic
   const uL = last.ultraLeft, uR = last.ultraRight;
   if (uL != null && uR != null && uL > 0 && uR > 0) {
     if ($('distL')) $('distL').textContent = `L: ${uL.toFixed(2)} m`;
@@ -1252,19 +1177,19 @@ function setupDroneTabs() {
 
 document.getElementById('exportBtn').addEventListener('click', () => {
   if (allMergedData.length === 0) return alert('No data');
-  const keys = ['shtTemp','shtHum','bmeTemp','bmeHum','bmePress','bmeGas','ccsCO2','ccsTVOC','sgpCO2','sgpTVOC','solarV','solarA','solarW','battV','battA','battW','sleepSec','droneV','ultraLeft','ultraRight','lux','accX','accY','accZ','gpsLat','gpsLon'];
+  const keys = ['shtTemp','shtHum','bmeTemp','bmeHum','bmePress','bmeGas','avgCO2','avgTVOC','solarV','solarA','solarW','battV','battA','battW','sleepSec','droneV','droneA','droneW','ultraLeft','ultraRight','lux','accX','accY','accZ','gpsLat','gpsLon'];
   const header = 'timestamp,' + keys.join(',') + ',battSoC,droneSoC';
   const rows = allMergedData.map(r => {
     const ts = r.t.toISOString(); const vals = keys.map(k => r[k] ?? '').join(','); const battSoc = voltageToSOC(r.battV ?? 0).toFixed(1); const droneSoc = r.droneV != null ? voltageToSOC(r.droneV).toFixed(1) : '';
     return ts + ',' + vals + ',' + battSoc + ',' + droneSoc;
   });
-  const cmdSummary = `# Latest Commands: manualMode=${commandState.manualMode}, chargeCmd=${commandState.chargeCmd}, droneStatus=${commandState.droneStatus}, motorCmd=${commandState.motorCmd}, surveillance=${commandState.surveillance}, dronePower=${commandState.dronePower}`;
+  const cmdSummary = `# Latest Commands: manualMode=${commandState.manualMode}, chargeCmd=${commandState.chargeCmd}, droneStatus=${commandState.droneStatus}, droneFly=${commandState.droneFly}`;
   const csv = [header, ...rows, cmdSummary].join('\n'); const blob = new Blob([csv], { type:'text/csv' });
   const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = `slothbot_${new Date().toISOString().slice(0,10)}.csv`;
   document.body.appendChild(link); link.click(); document.body.removeChild(link); URL.revokeObjectURL(link.href);
 });
 
-document.getElementById('refreshBtn').addEventListener('click', () => { if (motorPushTimer) clearTimeout(motorPushTimer); motorPushTimer = null; fetchChannels(); });
+document.getElementById('refreshBtn').addEventListener('click', () => { fetchChannels(); });
 
 window.addEventListener('load', () => { initGlobalRangeBar(); applyChannelWarnings(); fetchChannels(); setInterval(updateDateTime, 1000); });
 
