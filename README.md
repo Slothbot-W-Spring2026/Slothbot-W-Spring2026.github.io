@@ -161,7 +161,7 @@ flowchart TD
     MCU --> Cam
 
 ```
-If you still cannot see it, here is the text-based version of the exact same flow:
+Complete, Final Flowchart (Text Version)
 Start: Wake up / Power On.
 
 Hardware Setup: Initialize Relays, Motors, Ultrasonic, Serial.
@@ -188,9 +188,15 @@ Check Charging (CH4 F6):
 
 If YES:
 
-Update CH3 F8 = 1 (Charging).
-
 Turn ON Charging Relay & Init UART2.
+
+Read Initial Drone Battery Voltage.
+
+If Drone Voltage < 10.0V: Set DPS5005 target to 12.0V / 1.0A.
+
+If Drone Voltage >= 10.0V: Set DPS5005 target to 12.0V / 1.5A.
+
+Enable DPS5005 Output. Update CH3 F8 = 1 (Charging). (ESP32 only)
 
 Enter DPS5005 Charging Loop (Read/Set Modbus).
 
@@ -200,7 +206,7 @@ Check: Is Charging done/fault? OR CH4 F6 == 0?
 
 If NO: Loop back to Charging Loop.
 
-If YES: Shutdown DPS5005 & Relay, Update CH3 F8 (0, 2, or 3). Proceed to Check Manual.
+If YES: Shutdown DPS5005 & Relay. Update CH3 F8 = 0 (Idle), 2 (Full), or 3 (Error). Proceed to Check Manual.
 
 If NO: Proceed to Check Manual.
 
@@ -212,7 +218,7 @@ Set WiFi AP+STA Mode.
 
 Start WebServer for Android App.
 
-Enter Manual Override Loop: Handle Web Clients, Poll CH4 F4 (Motor), Poll CH4 F5 (Drone Fly).
+Enter Manual Override Loop: Handle Web Clients, Poll CH4 F4 (Motor), Poll CH4 F5 (Drone Fly/Pin 10).
 
 Wait 2 seconds.
 
@@ -231,3 +237,25 @@ Sleep: Enter Deep Sleep based on Battery V.
 Wake Up: Timer wakes up the system. Go back to Start.
 
 ```mermaid
+graph TD
+    ...
+    ReadToggles --> CheckCharge{"Is CH4 F6 == 1?<br/>(Manual Charging)"}
+    
+    %% CHARGING LOOP (UPDATED)
+    CheckCharge -- Yes --> ChargeInit["Turn ON Charging Relay & Init UART2<br/>Read Initial Drone Voltage"]
+    ChargeInit --> CheckBattV{"Is Drone Voltage < 10.0V?"}
+    
+    CheckBattV -- Yes --> SetLow["Set DPS5005: 12.0V / 1.0A"]
+    CheckBattV -- No  --> SetHigh["Set DPS5005: 12.0V / 1.5A"]
+    
+    SetLow --> EnableOutput["Enable DPS5005 Output (ONOFF=1)<br/>Update CH3 F8 = 1 (Charging)"]
+    SetHigh --> EnableOutput
+    
+    EnableOutput --> ChargeLoop["Enter Charging Loop:<br/>Monitor Modbus UART V/A/W"]
+    ChargeLoop --> ChargeUpload["Every 30s: Upload CH3 & CH4"]
+    ChargeUpload --> ChargeWait[Wait 30 Seconds]
+    ChargeWait --> ChargeExit{"Done/Fault?<br/>OR CH4 F6 == 0?"}
+    
+    ChargeExit -- No --> ChargeLoop
+    ChargeExit -- Yes --> ChargeShutdown["Shutdown DPS5005 & Relay<br/>Update CH3 F8 = 0, 2, or 3"]
+    ...
