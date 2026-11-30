@@ -161,6 +161,8 @@ flowchart TD
     MCU --> Cam
 
 ```
+
+```mermaid
 flowchart TD
     %% NODE STYLES
     classDef startend fill:#4ade80,stroke:#22c55e,stroke-width:2px,color:#0b1120,font-weight:bold;
