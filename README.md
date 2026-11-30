@@ -138,7 +138,7 @@ Enter Deep Sleep based on calculated duration.
 Wake Up: Timer triggers -> Go to Step 1.
 
 ```
-```
+
 Complete ThingSpeak Channel Settings Table
 Channel	Field	Exact UI Field Name (Type this in ThingSpeak)	Variable Name (in Code)	Description / Format	Source / Direction
 CH1	Field 1	SHT Temp	sht_temp	Temperature (°C)	SHT31 ➡️ ESP32
