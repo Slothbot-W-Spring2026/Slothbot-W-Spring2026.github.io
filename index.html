@@ -55,6 +55,34 @@
   .btn-admin { background: #6366f1; color: #fff; border-color: #6366f1; }
   .btn-admin:hover { background: #4f46e5; }
 
+  /* Global Badges */
+  .status-badge {
+    display:inline-flex; align-items:center; gap:6px;
+    padding:4px 14px; border-radius:20px; font-size:12px; font-weight:600;
+    letter-spacing:0.3px; border:1px solid;
+  }
+  .status-badge .dot { width:8px; height:8px; border-radius:50%; }
+  .status-badge.on  { background:rgba(74,222,128,0.15); color:#4ade80; border-color:rgba(74,222,128,0.4); }
+  .status-badge.on .dot { background:#4ade80; box-shadow:0 0 8px #4ade80; animation: pulse 1.2s infinite; }
+  .status-badge.off { background:rgba(148,163,184,0.15); color:#94a3b8; border-color:rgba(148,163,184,0.3); }
+  .status-badge.off .dot { background:#94a3b8; }
+  
+  .charge-badge {
+    display:inline-flex; align-items:center; gap:6px;
+    padding:3px 10px; border-radius:20px; font-size:11px; font-weight:600;
+    letter-spacing:0.3px;
+  }
+  .charge-badge .dot { width:8px; height:8px; border-radius:50%; }
+  .charge-badge.idle   { background:rgba(148,163,184,0.15); color:#94a3b8; border:1px solid rgba(148,163,184,0.3); }
+  .charge-badge.idle .dot { background:#94a3b8; }
+  .charge-badge.charging { background:rgba(74,222,128,0.15); color:#4ade80; border:1px solid rgba(74,222,128,0.4); }
+  .charge-badge.charging .dot { background:#4ade80; box-shadow:0 0 8px #4ade80; animation: pulse 1.2s infinite; }
+  .charge-badge.full { background:rgba(59,130,246,0.15); color:#60a5fa; border:1px solid rgba(59,130,246,0.4); }
+  .charge-badge.full .dot { background:#60a5fa; }
+  .charge-badge.error { background:rgba(239,68,68,0.15); color:#ef4444; border:1px solid rgba(239,68,68,0.4); }
+  .charge-badge.error .dot { background:#ef4444; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+
   .global-range-bar {
     display: flex; align-items: center; gap: 14px;
     padding: 10px 20px; background: #131c2e;
@@ -204,22 +232,6 @@
   .trend-chart { height:70px; margin-top:6px; }
   .trend-container { margin-top:8px; }
 
-  .charge-badge {
-    display:inline-flex; align-items:center; gap:6px;
-    padding:3px 10px; border-radius:20px; font-size:11px; font-weight:600;
-    letter-spacing:0.3px;
-  }
-  .charge-badge .dot { width:8px; height:8px; border-radius:50%; }
-  .charge-badge.idle   { background:rgba(148,163,184,0.15); color:#94a3b8; border:1px solid rgba(148,163,184,0.3); }
-  .charge-badge.idle .dot { background:#94a3b8; }
-  .charge-badge.charging { background:rgba(74,222,128,0.15); color:#4ade80; border:1px solid rgba(74,222,128,0.4); }
-  .charge-badge.charging .dot { background:#4ade80; box-shadow:0 0 8px #4ade80; animation: pulse 1.2s infinite; }
-  .charge-badge.full { background:rgba(59,130,246,0.15); color:#60a5fa; border:1px solid rgba(59,130,246,0.4); }
-  .charge-badge.full .dot { background:#60a5fa; }
-  .charge-badge.error { background:rgba(239,68,68,0.15); color:#ef4444; border:1px solid rgba(239,68,68,0.4); }
-  .charge-badge.error .dot { background:#ef4444; }
-  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
-
   .ultrasonic-scene {
     display: flex; align-items: center; justify-content: space-between;
     width: 100%; min-height: 120px; max-height: 180px;
@@ -272,15 +284,6 @@
   }
   .control-section { flex: 1 1 200px; min-width: 180px; }
   .control-section h4 { font-size: 12px; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px; }
-  .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
-  .ctrl-btn {
-    background: #1e293b; border: 1px solid #334155; color: #f1f5f9;
-    padding: 8px 16px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 13px;
-    transition: 0.15s; flex: 1 1 auto;
-  }
-  .ctrl-btn:hover { background: #334155; }
-  .ctrl-btn.active { background: #3b82f6; border-color: #3b82f6; box-shadow: 0 0 10px rgba(59,130,246,0.4); }
-  .ctrl-btn.disabled { opacity: 0.4; cursor: not-allowed; }
 
   .toggle-container {
     display: flex; align-items: center; gap: 10px; margin-top: 5px;
@@ -379,6 +382,11 @@
       <button class="btn" id="refreshBtn">⟳ Refresh</button>
       <button class="btn" id="exportBtn">⬇ Export CSV</button>
       <button class="btn btn-admin" id="adminBtn" onclick="openLoginModal()">🔒 Admin Login</button>
+      
+      <!-- Global Status Badges -->
+      <span class="status-badge off" id="droneFlyBadge"><span class="dot"></span><span id="droneFlyText">Drone: OFF</span></span>
+      <span class="status-badge off" id="manualModeBadge"><span class="dot"></span><span id="manualModeText">Mode: Auto</span></span>
+      
       <span class="datetime" id="datetimeDisplay"></span>
       <span class="last-updated" id="lastUpdatedDisplay">Last Update: --:--:--</span>
       <span class="sleep-display">😴 Sleep <strong id="sleepDisplay">0.0</strong> min</span>
@@ -443,47 +451,28 @@
     </div>
   </div>
 
+  <!-- ADMIN PANEL (Hidden by default) -->
   <div class="card full-width" id="adminPanel" style="margin-top:20px;">
-    <h3>🎮 Manual Control &amp; Commands <span id="warnManual"></span></h3>
-    <div class="sub">Commands push immediately when Manual Mode is active.</div>
+    <h3>🎮 Remote Commands <span id="warnManual"></span></h3>
+    <div class="sub">Toggles update the local UI. Click <strong>Force Sync All</strong> to push to ThingSpeak.</div>
 
     <div id="controlUnlocked" class="control-panel">
       <div class="control-section">
-        <h4>Manual Mode (Deep Sleep)</h4>
+        <h4>Manual Mode (Deep Sleep Override)</h4>
         <div class="toggle-container">
-          <span class="toggle-label">SLEEP</span>
+          <span class="toggle-label">AUTO</span>
           <label class="switch">
             <input type="checkbox" id="manualModeToggle" onchange="onToggleChange('manualModeToggle')">
             <span class="slider"></span>
           </label>
           <span class="toggle-label">MANUAL</span>
         </div>
-        <div style="font-size:10px; color:#64748b; margin-top:5px;">ON = Disable Deep Sleep</div>
+        <div style="font-size:10px; color:#64748b; margin-top:5px;">ON = AP+STA WiFi mode for App Control</div>
       </div>
 
       <div class="control-section">
-        <h4>Drone Commands</h4>
+        <h4>Drone Charging (DPS5005)</h4>
         <div class="toggle-container">
-          <span class="toggle-label">OFF</span>
-          <label class="switch">
-            <input type="checkbox" id="dronePowerToggle" onchange="onToggleChange('dronePowerToggle')">
-            <span class="slider"></span>
-          </label>
-          <span class="toggle-label">ON</span>
-        </div>
-        <div style="font-size:10px; color:#64748b; margin-top:5px;">Drone Fly (Status only)</div>
-
-        <div class="toggle-container" style="margin-top:8px; opacity: 0.5;">
-          <span class="toggle-label">OFF</span>
-          <label class="switch">
-            <input type="checkbox" id="surveillanceToggle" disabled>
-            <span class="slider"></span>
-          </label>
-          <span class="toggle-label">ON</span>
-        </div>
-        <div style="font-size:10px; color:#64748b; margin-top:5px;">📸 Surveillance (Read-Only)</div>
-
-        <div class="toggle-container" style="margin-top:8px;">
           <span class="toggle-label">OFF</span>
           <label class="switch">
             <input type="checkbox" id="manualChargeToggle" onchange="onToggleChange('manualChargeToggle')">
@@ -491,7 +480,7 @@
           </label>
           <span class="toggle-label">ON</span>
         </div>
-        <div style="font-size:10px; color:#64748b; margin-top:5px;">🔋 Manual Charging</div>
+        <div style="font-size:10px; color:#64748b; margin-top:5px;">🔋 Trigger ESP32 Charging Loop</div>
       </div>
 
       <div style="width: 100%; margin-top: 15px; display: flex; justify-content: flex-end;">
@@ -575,7 +564,7 @@ const cardStates = {
 };
 
 let isBatteryChart = false, isSolarChart = false;
-let pendingSleep = 0, pendingSurv = 0, pendingPower = 0, pendingCharge = 0;
+let pendingSleep = 0, pendingCharge = 0;
 let cooldownTimer = null;
 
 let toastTimer = null;
@@ -624,43 +613,35 @@ document.getElementById('adminPass').addEventListener('keypress', function (e) {
 
 function updateLocalState() {
   pendingSleep  = document.getElementById('manualModeToggle').checked  ? 1 : 0;
-  pendingPower  = document.getElementById('dronePowerToggle').checked   ? 1 : 0;
   pendingCharge = document.getElementById('manualChargeToggle').checked ? 1 : 0;
-}
-
-async function pushSingleField(writeKey, fieldNum, value) {
-  const url = `https://api.thingspeak.com/update?api_key=${writeKey}&field${fieldNum}=${encodeURIComponent(value)}`;
-  try { const res = await fetch(url); return res.ok; } catch (e) { return false; }
 }
 
 async function onToggleChange(toggleId) {
   updateLocalState();
-
   if (toggleId === 'manualModeToggle') {
-    const ok = await pushSingleField(CH2.writeKey, 8, pendingSleep);
-    commandState.manualMode = pendingSleep;
-    showToast(pendingSleep ? 'Manual Mode ON' : 'Manual Mode OFF');
-    return;
+    showToast(`Pending Manual Mode: ${pendingSleep ? 'ON' : 'OFF'}. Click 'Force Sync' to apply.`);
   }
-
   if (toggleId === 'manualChargeToggle') {
-    const ok = await pushSingleField(CH4.writeKey, 6, pendingCharge);
-    if (ok) showToast(`Charging → ${pendingCharge ? 'ON' : 'OFF'}`);
-    else showToast('Push failed.', true);
-    return;
+    showToast(`Pending Charging: ${pendingCharge ? 'ON' : 'OFF'}. Click 'Force Sync' to apply.`);
   }
 }
 
 async function pushCommands() {
   const btn = document.getElementById('pushCommandsBtn');
-  if (btn.disabled) return; btn.textContent = 'Sending...'; btn.disabled = true;
+  if (btn.disabled) return; 
+  btn.textContent = 'Sending...'; btn.disabled = true;
+  
   try {
     const url4 = `https://api.thingspeak.com/update?api_key=${CH4.writeKey}&field6=${pendingCharge}`;
     const url2 = `https://api.thingspeak.com/update?api_key=${CH2.writeKey}&field8=${pendingSleep}`;
     
     await Promise.all([fetch(url4), fetch(url2)]);
     
-    showToast('All commands synced');
+    commandState.chargeCmd = pendingCharge;
+    commandState.manualMode = pendingSleep;
+    updateStatusBadges();
+
+    showToast('All commands synced to ThingSpeak');
     let t = 15; btn.textContent = `Wait ${t}s...`;
     if (cooldownTimer) clearInterval(cooldownTimer);
     cooldownTimer = setInterval(() => {
@@ -671,14 +652,39 @@ async function pushCommands() {
 }
 
 function syncUIState() {
-  if (!isAdmin) return;
-  document.getElementById('manualModeToggle').checked  = commandState.manualMode === 1;
-  document.getElementById('dronePowerToggle').checked   = commandState.droneFly === 1;
-  document.getElementById('manualChargeToggle').checked = commandState.chargeCmd === 1;
-  
-  pendingSleep = commandState.manualMode === 1 ? 1 : 0; 
-  pendingPower = commandState.droneFly === 1 ? 1 : 0; 
-  pendingCharge = commandState.chargeCmd === 1 ? 1 : 0;
+  if (isAdmin) {
+    document.getElementById('manualModeToggle').checked  = commandState.manualMode === 1;
+    document.getElementById('manualChargeToggle').checked = commandState.chargeCmd === 1;
+    pendingSleep = commandState.manualMode === 1 ? 1 : 0; 
+    pendingCharge = commandState.chargeCmd === 1 ? 1 : 0;
+  }
+  updateStatusBadges();
+}
+
+function updateStatusBadges() {
+  const flyBadge = document.getElementById('droneFlyBadge');
+  const flyText = document.getElementById('droneFlyText');
+  if (flyBadge && flyText) {
+    if (commandState.droneFly === 1) {
+      flyBadge.className = 'status-badge on';
+      flyText.textContent = 'Drone: FLYING';
+    } else {
+      flyBadge.className = 'status-badge off';
+      flyText.textContent = 'Drone: OFF';
+    }
+  }
+
+  const modeBadge = document.getElementById('manualModeBadge');
+  const modeText = document.getElementById('manualModeText');
+  if (modeBadge && modeText) {
+    if (commandState.manualMode === 1) {
+      modeBadge.className = 'status-badge on';
+      modeText.textContent = 'Mode: MANUAL';
+    } else {
+      modeBadge.className = 'status-badge off';
+      modeText.textContent = 'Mode: AUTO';
+    }
+  }
 }
 
 function filterByRange(data, range) {
@@ -708,7 +714,6 @@ function renderScrollableChart(canvas, wrapper, labels, datasets, yMin, yMax, ra
   wrapper.style.width = computeChartWidth(labels.length, wrapper.parentElement.clientWidth) + 'px';
   wrapper.style.height = (wrapper.clientHeight || 240) + 'px';
   
-  // Dynamically hide dots if too many points to prevent browser crash
   const pointRadius = labels.length > 50 ? 0 : 2;
   datasets.forEach(ds => ds.pointRadius = pointRadius);
 
@@ -767,7 +772,6 @@ function latestNonNull(feeds, fieldName, parser) {
   return null;
 }
 
-// DOWNSAMPLING FUNCTION FOR LARGE DATASETS
 function downsampleData(data, maxPoints) {
   if (data.length <= maxPoints) return data;
   const step = Math.ceil(data.length / maxPoints);
@@ -775,17 +779,12 @@ function downsampleData(data, maxPoints) {
   for (let i = 0; i < data.length; i += step) {
     let chunk = data.slice(i, i + step);
     let avg = {};
-    
-    const keys = ['shtTemp','shtHum','bmeTemp','bmeHum','bmePress','bmeGas','avgCO2','avgTVOC',
-                  'solarV','solarA','solarW','battV','battA','battW','droneV','ultraLeft','ultraRight','lux',
-                  'accX','accY','accZ','sleepSec'];
-                  
+    const keys = ['shtTemp','shtHum','bmeTemp','bmeHum','bmePress','bmeGas','avgCO2','avgTVOC','solarV','solarA','solarW','battV','battA','battW','droneV','ultraLeft','ultraRight','lux','accX','accY','accZ','sleepSec'];
     keys.forEach(k => {
       let sum = 0, count = 0;
       chunk.forEach(r => { if (r[k] != null) { sum += r[k]; count++; } });
       avg[k] = count > 0 ? sum / count : null;
     });
-    
     avg.t = chunk[0].t; 
     result.push(avg);
   }
@@ -821,7 +820,7 @@ async function fetchChannels() {
       lux: latestNonNull(feeds3, 'field1', parseFloat), droneV: latestNonNull(feeds3, 'field2', parseFloat),
       droneA: latestNonNull(feeds3, 'field3', parseFloat), droneW: latestNonNull(feeds3, 'field4', parseFloat),
       ultraLeft: latestNonNull(feeds4, 'field7', parseFloat), ultraRight: latestNonNull(feeds4, 'field8', parseFloat),
-      accX: 0, accY: 0, accZ: 0 // Parse Accel XYZ from Field 7
+      accX: 0, accY: 0, accZ: 0
     };
 
     const accStr = latestNonNull(feeds3, 'field7');
@@ -853,15 +852,44 @@ async function fetchChannels() {
   }
 }
 
+// UPDATED: Forward-fill (Zero-Order Hold) to prevent blank spaces
 function mergeN(arrays) {
   const combined = [].concat(...arrays).sort((x,y) => x.t.getTime() - y.t.getTime());
   const res = []; 
   const tol = 10000; 
+  let lastKnown = {};
+
   for (const row of combined) {
-    if (res.length === 0) { res.push({...row}); continue; }
+    for (const key in row) {
+      if (key !== 't' && row[key] !== null && row[key] !== undefined && !isNaN(row[key])) {
+        lastKnown[key] = row[key];
+      }
+    }
+
+    if (res.length === 0) { 
+      const newRow = { t: row.t };
+      for (const key in lastKnown) newRow[key] = lastKnown[key];
+      for (const key in row) newRow[key] = row[key];
+      res.push(newRow); 
+      continue; 
+    }
+    
     const last = res[res.length-1];
-    if (Math.abs(row.t.getTime() - last.t.getTime()) <= tol) Object.assign(last, row);
-    else res.push({...row});
+    
+    if (Math.abs(row.t.getTime() - last.t.getTime()) <= tol) {
+      for (const key in row) {
+        if (row[key] !== null && row[key] !== undefined) last[key] = row[key];
+      }
+    } else {
+      const newRow = { t: row.t };
+      for (const key in lastKnown) {
+        newRow[key] = lastKnown[key];
+      }
+      for (const key in row) {
+        if (row[key] !== null && row[key] !== undefined) newRow[key] = row[key];
+      }
+      res.push(newRow);
+    }
   }
   return res;
 }
@@ -957,7 +985,6 @@ function closeLightbox() { document.getElementById('lightbox').style.display = '
 function updateEnvCard(cardKey) {
   const group = GROUPS.find(g => g.key === cardKey), state = cardStates[cardKey];
   let data = filterByRange(allMergedData, state.range);
-  // ALWAYS downsample if over 500 points to prevent Chart.js crash
   if (data.length > 500) { data = downsampleData(data, 500); }
   
   const wrapper = document.getElementById(`wrapper-${cardKey}`), canvas = document.getElementById(`chart-${cardKey}`);
