@@ -137,3 +137,39 @@ Enter Deep Sleep based on calculated duration.
 
 Wake Up: Timer triggers -> Go to Step 1.
 
+```
+```
+Complete ThingSpeak Channel Settings Table
+Channel	Field	Exact UI Field Name (Type this in ThingSpeak)	Variable Name (in Code)	Description / Format	Source / Direction
+CH1	Field 1	SHT Temp	sht_temp	Temperature (°C)	SHT31 ➡️ ESP32
+CH1	Field 2	SHT Humidity	sht_hum	Humidity (%)	SHT31 ➡️ ESP32
+CH1	Field 3	BME Temp	bme_temp	Temperature (°C)	BME680 ➡️ ESP32
+CH1	Field 4	BME Humidity	bme_hum	Humidity (%)	BME680 ➡️ ESP32
+CH1	Field 5	BME Pressure	bme_press	Pressure (hPa)	BME680 ➡️ ESP32
+CH1	Field 6	BME Gas	bme_gas	Gas Resistance (kΩ)	BME680 ➡️ ESP32
+CH1	Field 7	Avg eCO2	avg_co2	eCO₂ (ppm). ESP32 Logic: (A+B)/2*	Averaged ➡️ ESP32
+CH1	Field 8	Avg TVOC	avg_tvoc	TVOC (ppb). ESP32 Logic: (A+B)/2*	Averaged ➡️ ESP32
+CH2	Field 1	Solar Voltage	solar_v	Solar Voltage (V)	INA260 #1 ➡️ ESP32
+CH2	Field 2	Solar Current	solar_a	Solar Current (A)	INA260 #1 ➡️ ESP32
+CH2	Field 3	Solar Power	solar_w	Solar Power (W)	INA260 #1 ➡️ ESP32
+CH2	Field 4	Battery Voltage	batt_v	Main Battery Voltage (V)	INA260 #2 ➡️ ESP32
+CH2	Field 5	Battery Current	batt_a	Main Battery Current (A)	INA260 #2 ➡️ ESP32
+CH2	Field 6	Battery Power	batt_w	Main Battery Power (W)	INA260 #2 ➡️ ESP32
+CH2	Field 7	Sleep Duration	sleepSec	Calculated Sleep Duration (s)	ESP32 ➡️ Web
+CH2	Field 8	Deep Sleep Override	override	0 = OFF, 1 = ON (Enables AP+STA Mode)	Web ➡️ ESP32
+CH3	Field 1	Lux	lux	Ambient Light (Lux)	TSL2591 ➡️ ESP32
+CH3	Field 2	Drone Voltage	drone_v	Drone Battery Voltage (V)	DPS5005 ➡️ ESP32
+CH3	Field 3	Drone Current	drone_a	Drone Charging Current (A)	DPS5005 ➡️ ESP32
+CH3	Field 4	Drone Power	drone_w	Drone Charging Power (W)	DPS5005 ➡️ ESP32
+CH3	Field 5	GPS Latitude	gps_lat	Latitude (Degrees)	PA1010D GPS ➡️ ESP32
+CH3	Field 6	GPS Longitude	gps_lon	Longitude (Degrees)	PA1010D GPS ➡️ ESP32
+CH3	Field 7	Accel XYZ	accXYZ	Packed String: "X,Y,Z" (m/s²)	ICM-20948 ➡️ ESP32
+CH3	Field 8	Drone Status	droneStatus	0=Idle, 1=Charging, 2=Full, 3=Error	ESP32 Only ➡️ Web
+CH4	Field 1	(Leave Blank)	(Empty)	(Empty)	
+CH4	Field 2	(Leave Blank)	(Empty)	(Empty)	
+CH4	Field 3	Motion Status	manualMode	Shows if in AP+STA Mode (1=ON, 0=OFF)	ESP32 ➡️ Web
+CH4	Field 4	(Leave Blank)	(Removed)	(Motor Control is now App-Only)	
+CH4	Field 5	Drone Fly Status	dronefly	0 = OFF, 1 = ON (Relay Status)	ESP32 ➡️ Web
+CH4	Field 6	Drone Charging	droneMcharging	0 = OFF, 1 = ON (Triggers DPS5005)	Web ➡️ ESP32
+CH4	Field 7	Ultrasonic Left	ultra_left	Distance in meters (e.g., 1.25)	ESP32 ➡️ Web
+CH4	Field 8	Ultrasonic Right	ultra_right	Distance in meters (e.g., 0.85)	ESP32 ➡️ Web
