@@ -50,7 +50,8 @@ graph TD
     
     UpdateStatus1 --> ChargeLoop["Enter Charging Loop:<br/>Read INA260 Drone (0x45) for V/A/W"]
     
-    ChargeLoop --> CheckStop{"Is Drone V >= 12.0V?<br/>OR Current < 0.1A?<br/>OR CH4 F6 == 0?"}
+    %% UPDATED CHARGING STOP CONDITION
+    ChargeLoop --> CheckStop{"Is Drone Current < Cutoff?<br/>OR Power < Cutoff?<br/>OR CH4 F6 == 0?"}
     
     CheckStop -- Yes --> ChargeShutdown["Shutdown Sequence:<br/>Turn OFF Relay (GPIO 17)<br/>Turn OFF Opto (GPIO 19)<br/>Update CH3 F8 = 2 (Full) or 0"]
     
@@ -62,15 +63,16 @@ graph TD
     ChargeShutdown --> CheckManual
     
     CheckManual -- Yes --> ManualInit["Set WiFi AP+STA Mode (Mix Mode)<br/>Start WebServer<br/>Default Drone Fly Relay (OFF)"]
-    ManualInit --> ManualLoop["Enter Manual Loop:<br/>- Control Motors (TB6612FNG)<br/>- Control Drone Fly Relay (GPIO 10)<br/>- Control iMAX Charging (GPIO 17/19)<br/>- Read ToF Distance"]
+    
+    %% CONTINUOUS WEBSERVER LOOP
+    ManualInit --> ManualLoop["Enter Continuous Manual Loop:<br/>- Call server.handleClient()<br/>- Control Motors<br/>- Control Drone Fly Relay<br/>- Control iMAX Charging"]
     
     ManualLoop --> CheckTimeout{"App turned OFF Manual Mode?<br/>(10 Min Timeout Started)"}
     CheckTimeout -- Yes, Timeout > 10 Mins --> ManualExit["Break Loop"]
     
     CheckTimeout -- No --> CheckF8{"Is CH2 F8 == 0?<br/>(Dashboard OFF)"}
     CheckF8 -- Yes --> ManualExit
-    CheckF8 -- No --> ManualWait["Wait 2 Seconds"]
-    ManualWait --> ManualLoop
+    CheckF8 -- No --> ManualLoop
     
     %% DEEP SLEEP
     CheckManual -- No --> DeepSleep["Deep Sleep Sequence:<br/>- Disconnect WiFi<br/>- Turn OFF Sensor Relay"]
