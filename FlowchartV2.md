@@ -1,3 +1,5 @@
+Slothbot-W
+```mermaid
 graph TD
     Start([Wake Up / Power On]) --> Setup["Setup Hardware:<br/>Relays, Motors, I2C, Serial"]
     Setup --> Wait5["Wait 5 Seconds"]
