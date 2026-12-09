@@ -1,77 +1,77 @@
 Slothbot-W
 ```mermaid
 graph TD
-    Start([Wake Up / Power On]) --> Setup["Setup Hardware:<br/>Relays, Motors, I2C, Serial"]
+    Start([Wake Up / Power On]) --> Setup["Setup Hardware:<br/>- Relays OFF<br/>- Init I2C, Motors, Ultrasonic"]
     Setup --> Wait5["Wait 5 Seconds"]
-    Wait5 --> SensorRelayON["Turn ON Sensor Relay (GPIO 18)"]
+    Wait5 --> SensorRelayON["Turn ON Sensor Relay<br/>(R_ON = LOW)"]
     SensorRelayON --> Wait40["Wait 40 Seconds for Sensor Stabilization"]
+    Wait40 --> InitSensors["Initialize All Sensors<br/>(ToF XSHUT 44 -> Assign 0x30)"]
     
-    Wait40 --> ConnectWiFi["Connect to WiFi STA & Init ThingSpeak"]
+    %% STRICT SENSOR CHECK
+    InitSensors --> CheckSensors{"Are ALL sensors<br/>initialized?"}
+    CheckSensors -- No --> NoSensors["Print [ERROR]<br/>DO NOT SLEEP<br/>Halt for Debugging"] 
+    NoSensors --> Halt([Wait Forever])
     
-    %% SLEEP DURATION CALCULATION
-    ConnectWiFi --> ReadBatt["Read Main Battery Voltage"]
-    ReadBatt --> CheckV1{"Is Batt < 9.0V?"}
-    CheckV1 -- Yes --> Sleep3h["Set Sleep = 3 Hours"]
-    CheckV1 -- No --> CheckV2{"Is Batt < 10.5V?"}
-    CheckV2 -- Yes --> Sleep2h["Set Sleep = 2 Hours"]
-    CheckV2 -- No --> CheckV3{"Is Batt >= 12.0V?"}
-    CheckV3 -- Yes --> Sleep30m["Set Sleep = 30 Mins"]
-    CheckV3 -- No --> Sleep1h["Set Sleep = 1 Hour"]
+    %% WIFI
+    CheckSensors -- Yes --> ConnectWiFi["Connect WiFi & Init ThingSpeak"]
+    ConnectWiFi --> ReadBatt["Read Battery Voltage"]
     
-    Sleep3h --> InitSensors
-    Sleep2h --> InitSensors
-    Sleep30m --> InitSensors
-    Sleep1h --> InitSensors
+    %% NEW SLEEP CALCULATION LOGIC
+    ReadBatt --> CheckV1{"Batt < 9.0V?"}
+    CheckV1 -- Yes --> SetSleep2h["Set Sleep Duration = 2 Hours"]
+    CheckV1 -- No --> CheckV2{"Batt < 10.0V?"}
+    CheckV2 -- Yes --> SetSleep1h["Set Sleep Duration = 1 Hour"]
+    CheckV2 -- No --> CheckV3{"Batt > 11.0V?"}
+    CheckV3 -- Yes --> SetSleep30m["Set Sleep Duration = 30 Mins"]
+    CheckV3 -- No --> SetSleepDefault["Set Sleep Duration = 1 Hour"]
     
-    %% SENSOR INIT & ADDRESSING
-    InitSensors["Initialize All Sensors<br/>ToF XSHUT (GPIO 44) Sequence"] --> ReadSensors["Read All Sensors & Compute Values<br/>ESP32 Conditional Averaging:<br/>Include CCS811 + SGP30 + SCD-40"]
+    %% CONVERGE TO INITIAL UPLOAD
+    SetSleep2h --> InitialUpload
+    SetSleep1h --> InitialUpload
+    SetSleep30m --> InitialUpload
+    SetSleepDefault --> InitialUpload
     
-    %% TOF CHECK
-    ReadSensors --> CheckToF{"ToF Sensor Check:<br/>Is Drone Landed?"}
-    CheckToF -- Yes --> ToF1["Set CH4 F4 = 1"]
-    CheckToF -- No  --> ToF0["Set CH4 F4 = 0"]
+    %% INITIAL UPLOAD (Happens every wake cycle)
+    InitialUpload["📡 Read All Sensors & Upload<br/>(CH1, CH2, CH3, CH4)<br/>NO PRE-FILLING WITH 0s"] --> ReadToggles
     
-    %% UPLOAD
-    ToF1 --> UploadAll
-    ToF0 --> UploadAll
+    %% MAIN LOOP TOGGLES
+    ReadToggles["Read Cloud Toggles:<br/>CH2 F8 (Manual)<br/>CH4 F6 (Charging)"] --> CheckF8{"Is CH2 F8 == 1?"}
     
-    UploadAll["Upload Normal Telemetry:<br/>1. Upload CH1 -> Wait 500ms<br/>2. Upload CH2 -> Wait 500ms<br/>3. Upload CH3 -> Wait 500ms<br/>4. Upload CH4"] --> ReadToggles
+    %% MANUAL MODE
+    CheckF8 -- Yes --> ManInit["Set WiFi AP+STA Mode<br/>Start WebServer"]
+    ManInit --> ManLoop["Continuous Loop (No Delay):<br/>Handle App Commands"]
     
-    %% CHECK TOGGLES
-    ReadToggles["Read Toggles:<br/>CH4 F6 - Manual Charging<br/>CH2 F8 - Deep Sleep Override"] --> CheckCharge{"Is CH4 F6 == 1?<br/>(Manual Charging)"}
+    ManLoop --> AppCommands["App Routes:<br/>- /control (Motors)<br/>- /speed (0-10)<br/>- /relay (Drone_ON=HIGH, Drone_OFF=LOW)<br/>- /charging (Charging_R_ON=LOW, Charging_R_OFF=HIGH)<br/>- /manual (1 or 0)<br/>- /tof, /status"]
     
-    %% CHARGING LOOP (iMAX B6)
-    CheckCharge -- Yes --> ChargeInit["Turn ON Charging Relay (GPIO 17)<br/>Power iMAX B6"]
-    ChargeInit --> WaitBoot["Wait 2 Seconds"]
-    WaitBoot --> OptoSeq["Mimic Start Button:<br/>1. Hold 3s<br/>2. Wait 2.5s<br/>3. Press 0.5s"]
-    OptoSeq --> UpdateStatus1["Update CH3 F8 = 1 (Charging)"]
+    %% AP CHARGING SEQUENCE
+    AppCommands --> AppChargeCheck{"App sent<br/>Charging_R_ON?"}
+    AppChargeCheck -- Yes --> AppChargeSeq["1. Charging Relay = LOW (ON)<br/>2. Wait 2s<br/>3. Opto Sequence (Pin 19)<br/>4. Update CH3 F8 = 1"]
+    AppChargeSeq --> ManLoop
     
-    UpdateStatus1 --> ChargeLoop["Enter Charging Loop:<br/>Read INA260 Drone (0x45) for V/A/W"]
+    AppChargeCheck -- No --> ManExit{"Is F8 == 0 (Dashboard) OR<br/>(App OFF AND 10 Mins Passed)?"}
+    ManExit -- No --> ManLoop
+    ManExit -- Yes --> DeepSleep
     
-    ChargeLoop --> CheckStop{"Is Drone Current < 0.1A?<br/>OR Power < 0.5W?<br/>OR CH4 F6 == 0?"}
-    CheckStop -- Yes --> ChargeShutdown["Shutdown Sequence:<br/>Turn OFF Relay (GPIO 17)<br/>Turn OFF Opto (GPIO 19)<br/>Update CH3 F8 = 2 (Full) or 0"]
-    CheckStop -- No --> UploadCharge["Every 30s:<br/>Upload CH3 & CH4"]
+    %% CHARGING MODE (Dashboard Trigger)
+    CheckF8 -- No --> CheckF6{"Is CH4 F6 == 1?"}
+    
+    CheckF6 -- Yes --> ChargeInit["Charging Relay = LOW (ON)<br/>Wait 2s"]
+    ChargeInit --> OptoSeq["Opto Sequence (Pin 19):<br/>Hold 3s -> Wait 2.5s -> Press 0.5s"]
+    OptoSeq --> ChargeLoop["Charging Loop:<br/>Read INA260 (0x45)"]
+    
+    ChargeLoop --> CheckStop{"Power < 3.0W?<br/>OR F6 == 0?"}
+    CheckStop -- Yes --> ChargeShutdown["Relays = HIGH (OFF)<br/>Update CH3 F8 = 2 (Full)"]
+    ChargeShutdown --> DeepSleep
+    
+    CheckStop -- No --> UploadCharge["📡 Every 30s:<br/>Upload CH3 & CH4"]
     UploadCharge --> ChargeLoop
     
-    %% MANUAL OVERRIDE LOOP
-    CheckCharge -- No --> CheckManual{"Is CH2 F8 == 1?<br/>(Deep Sleep Override)"}
-    ChargeShutdown --> CheckManual
-    
-    CheckManual -- Yes --> ManualInit["Set WiFi AP+STA Mode (Mix Mode)<br/>Start WebServer<br/>Default Drone Fly Relay (OFF)"]
-    ManualInit --> ManualLoop["Continuous Manual Loop:<br/>- Call server.handleClient()<br/>- Control Motors<br/>- Control Drone Fly Relay<br/>- Control iMAX Charging"]
-    
-    ManualLoop --> CheckTimeout{"App turned OFF Manual Mode?<br/>(10 Min Timeout Started)"}
-    CheckTimeout -- Yes, Timeout > 10 Mins --> ManualExit["Break Loop"]
-    CheckTimeout -- No --> CheckF8{"Is CH2 F8 == 0?<br/>(Dashboard OFF)"}
-    CheckF8 -- Yes --> ManualExit
-    CheckF8 -- No --> ManualLoop
+    %% NORMAL OPERATION
+    CheckF6 -- No --> DeepSleep
     
     %% DEEP SLEEP
-    CheckManual -- No --> DeepSleep["Deep Sleep Sequence:<br/>- Disconnect WiFi<br/>- Turn OFF Sensor Relay"]
-    ManualExit --> DeepSleep
-    
-    DeepSleep --> SleepNow([Enter Deep Sleep based on calculated time])
-    SleepNow -- Wake Up via Timer --> Start
+    DeepSleep["Deep Sleep Sequence:<br/>- WiFi Off<br/>- Sensor Relay = HIGH (OFF)<br/>- Enter Deep Sleep for Calculated Duration"] --> SleepNow([esp_deep_sleep_start])
+    SleepNow -.->|Timer Wake Up| Start
 
 ```
 
