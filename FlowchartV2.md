@@ -116,3 +116,24 @@ Copy and paste the **Exact UI Field Name** directly into your ThingSpeak Channel
 | **CH4** | **Field 6** | `Drone Charging` | *(Read by ESP)* | 0 = OFF, 1 = ON (Triggers iMAX B6) | Web/App ➡️ ESP |
 | **CH4** | **Field 7** | `Ultrasonic Left` | `ultra_left` | Distance in meters | ESP32 ➡️ |
 | **CH4** | **Field 8** | `Ultrasonic Right`| `ultra_right` | Distance in meters | ESP32 ➡️ |
+
+```
+```
+Here is the complete list of Android App commands in a clean table format. 
+
+*(Note: Ensure your Android phone is connected to the ESP32's Wi-Fi network (`Slothbot_W`). The base IP address is **`192.168.4.1`**)*
+
+| Function | Action | HTTP GET Command | Expected Response |
+| :--- | :--- | :--- | :--- |
+| **Motor Control** | Move Forward | `http://192.168.4.1/control?State=F` | `OK` |
+| | Move Backward | `http://192.168.4.1/control?State=B` | `OK` |
+| | Stop Motors | `http://192.168.4.1/control?State=S` | `OK` |
+| **Speed Control** | Set Speed (0 to 10) | `http://192.168.4.1/speed?State=5` *(Replace 5 with desired speed)* | `Speed set to 127` *(PWM value)* |
+| **Drone Fly Relay** | Turn Drone ON (Pin 10) | `http://192.168.4.1/relay?State=Drone_ON` | `OK` |
+| | Turn Drone OFF (Pin 10) | `http://192.168.4.1/relay?State=Drone_OFF` | `OK` |
+| **Charging System** | Start Charging Sequence | `http://192.168.4.1/charging?State=Charging_R_ON` | `OK` |
+| | Stop Charging | `http://192.168.4.1/charging?State=Charging_R_OFF` | `OK` |
+| **Manual Mode** | Cancel 10-Min Timeout | `http://192.168.4.1/manual?State=1` | `OK` |
+| | Start 10-Min Timeout | `http://192.168.4.1/manual?State=0` | `OK` |
+| **Telemetry** | Get ToF Distance | `http://192.168.4.1/tof` | `{"distance": 125, "landed": 1}` |
+| | Get System Status | `http://192.168.4.1/status` | `{"manual": 1, "charging": 1, "dronefly": 0, "tof": 125}` |
