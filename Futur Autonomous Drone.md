@@ -1,3 +1,5 @@
+Slothbot-W
+```mermaid
 graph TD
     Start([1. Wake Up]) --> InitPins["2. Setup Hardware & Initialize Pins<br/>- All Relays OFF<br/>- Drone Relay = HIGH (OFF)"]
     
