@@ -137,3 +137,51 @@ Here is the complete list of Android App commands in a clean table format.
 | | Start 10-Min Timeout | `http://192.168.4.1/manual?State=0` | `OK` |
 | **Telemetry** | Get ToF Distance | `http://192.168.4.1/tof` | `{"distance": 125, "landed": 1}` |
 | | Get System Status | `http://192.168.4.1/status` | `{"manual": 1, "charging": 1, "dronefly": 0, "tof": 125}` |
+
+
+```
+```
+Manual Flow 
+The Complete Sequence of Flow Of Code 
+
+1. Wake 
+2. Set up hardware and initialize pins (Set all relays OFF)
+3. Wait 2 seconds (To prevent the deep sleep Bug)
+4. Turn On Sensor Relay
+5. Wait 40 Seconds for Sensor Stabilization
+6. Initialize All Sensors: <br/>- ToF (0x30)<br/>- SCD40, BME, SHT, etc.
+7. Connect WiFi (Set AP+STA Mode<br/>Block until eduroam connected)
+8. Read Battery Voltage 
+    If Batt < 9 V, then sleep for 2 Hours && No Drone Charging
+    If Batt < 10V, then Sleep for 1 Hour && No Drone Charging
+    If Batt >= 11V, Then Sleep for 30 Minutes
+    Else, sleep for 1 hour
+9. Read All Sensors & Upload (CH1, CH2, CH3, CH4)
+10. Read Cloud Toggles: CH2 F8 (Manual Mode), CH4 F6 (Charging), CH4 F2 (Autonomous Drone Flying and Charfing)
+    10.1 If CH2 F8 (Manual Mode) is 1, 
+       Then start the web server, Handle App Commands (/control (Motors), /speed (0-10), /relay   
+                (Drone_ON=HIGH, Drone_OFF=LOW). Stay Awake, No Deep Sleep.
+   10.2  If CH4 F6 (Charging) is 1, then run the Drone Charging Sequence() Function.
+       and upload all channels every 30s. Stay Awake, No Deep Sleep. AND if SlothBot power is less 
+       than 3W, then Stop Charging and go to sleep
+    10.3 If CH4 F2 (Autonomous Drone FC) is 1 from the Dashboard,
+        Then, Step 1) start by reading the ToF distance. 
+                           If Tof_Dist is in the range of 10 mm to 37 mm, then The Drone is on the platform;
+                           else, it's flying
+                  Step 2) Relay Turn Drone_ON; wait for a 3-minute delay only.
+                  Step 3) After the delay, in a loop, continuously read ToF data. 
+                               If ToF data is continuously in the range of 10mm to 37 mm, the Drone has 
+                               landed; turn off the drone relay (Drone_OFF)
+                  Step 4) Check Drone Voltage. If lower than 9V, then start drone charging 
+                               Sequence() Function, and upload all channels every 30s. delay 5s
+                  Step 5) If SlothBot power is less than 3W, then Stop Charging and go to sleep
+   NOTE: In Autonomous Drone FC mode, thedrone fliess and checks for charging if needed every 2 hours. or every if Sleep = 30 minutes Drone FC Sequence Every 4th Wake, if sleep = 1 hour every 2nd Wake, and else Don't Fly Battery is low.
+ BOTH Slothbot and Drone Deep Sleep.
+10.4 Update all Channels Accordingly.
+11. Deep Sleep Sequence:
+- WiFi Off
+- Sensor Relay = HIGH (OFF)
+- Enter Deep Sleep for Calculated Duration
+
+
+first Draw the Flow chart for this
