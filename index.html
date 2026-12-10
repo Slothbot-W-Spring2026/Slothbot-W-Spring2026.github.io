@@ -35,7 +35,7 @@
   .logo img { width:100%; height:100%; object-fit:cover; }
   h1 { font-size: clamp(18px, 1.6vw, 24px); font-weight: 600; color: #f1f5f9; }
 
-  .toolbar{ display:flex; gap:12px; flex-wrap:wrap; align-items:center; }
+  .toolbar{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
   .sleep-display{
     font-size: clamp(12px, 1vw, 15px); color:#6366f1; background:#1e293b;
     padding:4px 14px; border-radius:20px; border:1px solid #334155;
@@ -55,32 +55,34 @@
   .btn-admin { background: #6366f1; color: #fff; border-color: #6366f1; }
   .btn-admin:hover { background: #4f46e5; }
 
-  /* Global Badges */
+  /* GLOBAL STATUS BADGES */
   .status-badge {
-    display:inline-flex; align-items:center; gap:6px;
-    padding:4px 14px; border-radius:20px; font-size:12px; font-weight:600;
-    letter-spacing:0.3px; border:1px solid;
+    display:inline-flex; align-items:center; gap:8px;
+    padding:8px 20px; border-radius:30px; font-size:14px; font-weight:800;
+    letter-spacing:0.5px; border:2px solid; text-transform: uppercase;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    transition: all 0.3s ease;
   }
-  .status-badge .dot { width:8px; height:8px; border-radius:50%; }
-  .status-badge.on  { background:rgba(74,222,128,0.15); color:#4ade80; border-color:rgba(74,222,128,0.4); }
-  .status-badge.on .dot { background:#4ade80; box-shadow:0 0 8px #4ade80; animation: pulse 1.2s infinite; }
-  .status-badge.off { background:rgba(148,163,184,0.15); color:#94a3b8; border-color:rgba(148,163,184,0.3); }
-  .status-badge.off .dot { background:#94a3b8; }
+  .status-badge .dot { width:12px; height:12px; border-radius:50%; }
   
-  .charge-badge {
-    display:inline-flex; align-items:center; gap:6px;
-    padding:3px 10px; border-radius:20px; font-size:11px; font-weight:600;
-    letter-spacing:0.3px;
-  }
-  .charge-badge .dot { width:8px; height:8px; border-radius:50%; }
-  .charge-badge.idle   { background:rgba(148,163,184,0.15); color:#94a3b8; border:1px solid rgba(148,163,184,0.3); }
-  .charge-badge.idle .dot { background:#94a3b8; }
-  .charge-badge.charging { background:rgba(74,222,128,0.15); color:#4ade80; border:1px solid rgba(74,222,128,0.4); }
-  .charge-badge.charging .dot { background:#4ade80; box-shadow:0 0 8px #4ade80; animation: pulse 1.2s infinite; }
-  .charge-badge.full { background:rgba(59,130,246,0.15); color:#60a5fa; border:1px solid rgba(59,130,246,0.4); }
-  .charge-badge.full .dot { background:#60a5fa; }
-  .charge-badge.error { background:rgba(239,68,68,0.15); color:#ef4444; border:1px solid rgba(239,68,68,0.4); }
-  .charge-badge.error .dot { background:#ef4444; }
+  .status-badge.idle { background:rgba(148,163,184,0.15); color:#94a3b8; border-color:rgba(148,163,184,0.4); }
+  .status-badge.idle .dot { background:#94a3b8; }
+  
+  .status-badge.charging { background:rgba(74,222,128,0.2); color:#4ade80; border-color:#4ade80; box-shadow: 0 0 15px rgba(74,222,128,0.4); }
+  .status-badge.charging .dot { background:#4ade80; box-shadow:0 0 10px #4ade80; animation: pulse 1s infinite; }
+  
+  .status-badge.full { background:rgba(59,130,246,0.2); color:#60a5fa; border-color:#60a5fa; box-shadow: 0 0 15px rgba(59,130,246,0.4); }
+  .status-badge.full .dot { background:#60a5fa; }
+  
+  .status-badge.error { background:rgba(239,68,68,0.2); color:#ef4444; border-color:#ef4444; box-shadow: 0 0 15px rgba(239,68,68,0.4); }
+  .status-badge.error .dot { background:#ef4444; animation: pulse 1s infinite; }
+
+  .status-badge.landed { background:rgba(74,222,128,0.2); color:#4ade80; border-color:#4ade80; box-shadow: 0 0 15px rgba(74,222,128,0.4); }
+  .status-badge.landed .dot { background:#4ade80; }
+
+  .status-badge.flying { background:rgba(245,158,11,0.2); color:#f59e0b; border-color:#f59e0b; box-shadow: 0 0 15px rgba(245,158,11,0.4); }
+  .status-badge.flying .dot { background:#f59e0b; animation: pulse 1s infinite; }
+
   @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
 
   .global-range-bar {
@@ -383,9 +385,10 @@
       <button class="btn" id="exportBtn">⬇ Export CSV</button>
       <button class="btn btn-admin" id="adminBtn" onclick="openLoginModal()">🔒 Admin Login</button>
       
-      <!-- Global Status Badges -->
-      <span class="status-badge off" id="droneFlyBadge"><span class="dot"></span><span id="droneFlyText">Drone: OFF</span></span>
-      <span class="status-badge off" id="manualModeBadge"><span class="dot"></span><span id="manualModeText">Mode: Auto</span></span>
+      <!-- HIGHLY VISIBLE STATUS BADGES -->
+      <span class="status-badge idle" id="tofBadge"><span class="dot"></span><span id="tofText">ToF: --</span></span>
+      <span class="status-badge idle" id="droneChargeBadge"><span class="dot"></span><span id="droneChargeText">Drone: IDLE</span></span>
+      <span class="status-badge idle" id="manualModeBadge"><span class="dot"></span><span id="manualModeText">Mode: AUTO</span></span>
       
       <span class="datetime" id="datetimeDisplay"></span>
       <span class="last-updated" id="lastUpdatedDisplay">Last Update: --:--:--</span>
@@ -471,7 +474,7 @@
       </div>
 
       <div class="control-section">
-        <h4>Drone Charging (DPS5005)</h4>
+        <h4>Drone Charging (iMAX B6)</h4>
         <div class="toggle-container">
           <span class="toggle-label">OFF</span>
           <label class="switch">
@@ -480,7 +483,7 @@
           </label>
           <span class="toggle-label">ON</span>
         </div>
-        <div style="font-size:10px; color:#64748b; margin-top:5px;">🔋 Trigger ESP32 Charging Loop</div>
+        <div style="font-size:10px; color:#64748b; margin-top:5px;">🔋 Trigger iMAX B6 Charging Sequence</div>
       </div>
 
       <div style="width: 100%; margin-top: 15px; display: flex; justify-content: flex-end;">
@@ -553,7 +556,7 @@ const RANGE_HOURS = { '24H': 24, '7D': 24*7, '1M': 24*30, '6M': 24*180, '1Y': 24
 let allMergedData = [];
 let globalRange = '24H';
 
-let commandState = { manualMode: 0, chargeCmd: 0, droneStatus: 0, droneFly: 0 };
+let commandState = { manualMode: 0, chargeCmd: 0, droneStatus: 0, droneFly: 0, tofLanded: 0 };
 let latestData = {};
 
 const cardStates = {
@@ -652,36 +655,61 @@ async function pushCommands() {
 }
 
 function syncUIState() {
-  if (isAdmin) {
-    document.getElementById('manualModeToggle').checked  = commandState.manualMode === 1;
-    document.getElementById('manualChargeToggle').checked = commandState.chargeCmd === 1;
-    pendingSleep = commandState.manualMode === 1 ? 1 : 0; 
-    pendingCharge = commandState.chargeCmd === 1 ? 1 : 0;
-  }
+  // Always update the toggle state in the DOM regardless of admin status
+  const manualToggle = document.getElementById('manualModeToggle');
+  const chargeToggle = document.getElementById('manualChargeToggle');
+  if (manualToggle) manualToggle.checked = commandState.manualMode === 1;
+  if (chargeToggle) chargeToggle.checked = commandState.chargeCmd === 1;
+
+  // Update pending variables so they are in sync if user logs in
+  pendingSleep = commandState.manualMode === 1 ? 1 : 0;
+  pendingCharge = commandState.chargeCmd === 1 ? 1 : 0;
+
   updateStatusBadges();
 }
 
 function updateStatusBadges() {
-  const flyBadge = document.getElementById('droneFlyBadge');
-  const flyText = document.getElementById('droneFlyText');
-  if (flyBadge && flyText) {
-    if (commandState.droneFly === 1) {
-      flyBadge.className = 'status-badge on';
-      flyText.textContent = 'Drone: FLYING';
+  // ToF Badge
+  const tofBadge = document.getElementById('tofBadge');
+  const tofText = document.getElementById('tofText');
+  if (tofBadge && tofText) {
+    if (commandState.tofLanded === 1) {
+      tofBadge.className = 'status-badge landed';
+      tofText.textContent = 'ToF: LANDED';
     } else {
-      flyBadge.className = 'status-badge off';
-      flyText.textContent = 'Drone: OFF';
+      tofBadge.className = 'status-badge flying';
+      tofText.textContent = 'ToF: FLYING';
     }
   }
 
+  // Drone Charging Status Badge
+  const chargeBadge = document.getElementById('droneChargeBadge');
+  const chargeText = document.getElementById('droneChargeText');
+  if (chargeBadge && chargeText) {
+    if (commandState.droneStatus === 1) {
+      chargeBadge.className = 'status-badge charging';
+      chargeText.textContent = 'Drone: CHARGING';
+    } else if (commandState.droneStatus === 2) {
+      chargeBadge.className = 'status-badge full';
+      chargeText.textContent = 'Drone: FULL';
+    } else if (commandState.droneStatus === 3) {
+      chargeBadge.className = 'status-badge error';
+      chargeText.textContent = 'Drone: ERROR';
+    } else {
+      chargeBadge.className = 'status-badge idle';
+      chargeText.textContent = 'Drone: IDLE';
+    }
+  }
+
+  // Manual Mode Badge
   const modeBadge = document.getElementById('manualModeBadge');
   const modeText = document.getElementById('manualModeText');
   if (modeBadge && modeText) {
     if (commandState.manualMode === 1) {
-      modeBadge.className = 'status-badge on';
+      modeBadge.className = 'status-badge charging'; // Use charging color for ON
       modeText.textContent = 'Mode: MANUAL';
     } else {
-      modeBadge.className = 'status-badge off';
+      modeBadge.className = 'status-badge idle';
       modeText.textContent = 'Mode: AUTO';
     }
   }
@@ -808,6 +836,7 @@ async function fetchChannels() {
     commandState.chargeCmd    = latestNonNull(feeds4, 'field6', parseInt) ?? 0;
     commandState.droneStatus  = latestNonNull(feeds3, 'field8', parseInt) ?? 0;
     commandState.droneFly     = latestNonNull(feeds4, 'field5', parseInt) ?? 0;
+    commandState.tofLanded    = latestNonNull(feeds4, 'field4', parseInt) ?? 0;
 
     latestData = {
       shtTemp: latestNonNull(feeds1, 'field1', parseFloat), shtHum: latestNonNull(feeds1, 'field2', parseFloat),
@@ -852,7 +881,6 @@ async function fetchChannels() {
   }
 }
 
-// UPDATED: Forward-fill (Zero-Order Hold) to prevent blank spaces
 function mergeN(arrays) {
   const combined = [].concat(...arrays).sort((x,y) => x.t.getTime() - y.t.getTime());
   const res = []; 
@@ -1030,7 +1058,7 @@ function updateSolarChart() {
 
 function createDroneCard() {
   const card = document.createElement('div'); card.className = 'card';
-  card.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;margin-bottom:6px;"><div><h3>🚁 🔋 Drone Battery ${getCHWarning(4, 'read')}</h3><div class="sub">CH4 · Drone Telemetry</div></div><div class="tab-group"><button class="tab-btn drone-tab-btn active" data-view="gauge">Gauge</button><button class="tab-btn drone-tab-btn" data-view="trend">Trend</button></div></div><div id="droneGaugeContainer" class="gauge-container active"><div class="gauge-wrapper"><div class="gauge-canvas"><canvas id="droneGaugeCanvas" width="150" height="150"></canvas><div class="gauge-center"><div class="value" id="droneVoltageDisplay">--</div><div class="unit">V</div><div class="sub" id="droneSocDisplay">--% SoC</div></div></div><div class="gauge-stats"><span class="stat">SoC <strong id="dronePctStat">--</strong>%</span></div><div style="margin-top:8px;display:flex;justify-content:center;"><span class="charge-badge idle" id="droneStatusBadge"><span class="dot"></span><span id="droneStatusText">Idle</span></span></div></div></div><div id="droneChartContainer" class="chart-container-view"><div class="range-selector" data-card="drone">${buildRangeButtonsHTML('drone')}</div><div class="chart-scroll"><div class="chart-inner" id="droneWrapper" style="height:250px;"><canvas id="droneLineChart"></canvas></div></div></div>`;
+  card.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;margin-bottom:6px;"><div><h3>🚁 🔋 Drone Battery ${getCHWarning(4, 'read')}</h3><div class="sub">CH3 · Drone Telemetry</div></div><div class="tab-group"><button class="tab-btn drone-tab-btn active" data-view="gauge">Gauge</button><button class="tab-btn drone-tab-btn" data-view="trend">Trend</button></div></div><div id="droneGaugeContainer" class="gauge-container active"><div class="gauge-wrapper"><div class="gauge-canvas"><canvas id="droneGaugeCanvas" width="150" height="150"></canvas><div class="gauge-center"><div class="value" id="droneVoltageDisplay">--</div><div class="unit">V</div><div class="sub" id="droneSocDisplay">--% SoC</div></div></div><div class="gauge-stats"><span class="stat">SoC <strong id="dronePctStat">--</strong>%</span></div><div style="margin-top:8px;display:flex;justify-content:center;"><span class="charge-badge idle" id="droneStatusBadge"><span class="dot"></span><span id="droneStatusText">Idle</span></span></div></div></div><div id="droneChartContainer" class="chart-container-view"><div class="range-selector" data-card="drone">${buildRangeButtonsHTML('drone')}</div><div class="chart-scroll"><div class="chart-inner" id="droneWrapper" style="height:250px;"><canvas id="droneLineChart"></canvas></div></div></div>`;
   return card;
 }
 function createDroneGaugeAndTrend() { cardStates.drone.gauge = createGreenGauge(document.getElementById('droneGaugeCanvas').getContext('2d')); cardStates.drone.trend = createTrendChart(document.getElementById('droneTrendChart').getContext('2d'), '#a78bfa'); }
@@ -1210,7 +1238,7 @@ document.getElementById('exportBtn').addEventListener('click', () => {
     const ts = r.t.toISOString(); const vals = keys.map(k => r[k] ?? '').join(','); const battSoc = voltageToSOC(r.battV ?? 0).toFixed(1); const droneSoc = r.droneV != null ? voltageToSOC(r.droneV).toFixed(1) : '';
     return ts + ',' + vals + ',' + battSoc + ',' + droneSoc;
   });
-  const cmdSummary = `# Latest Commands: manualMode=${commandState.manualMode}, chargeCmd=${commandState.chargeCmd}, droneStatus=${commandState.droneStatus}, droneFly=${commandState.droneFly}`;
+  const cmdSummary = `# Latest Commands: manualMode=${commandState.manualMode}, chargeCmd=${commandState.chargeCmd}, droneStatus=${commandState.droneStatus}, droneFly=${commandState.droneFly}, tofLanded=${commandState.tofLanded}`;
   const csv = [header, ...rows, cmdSummary].join('\n'); const blob = new Blob([csv], { type:'text/csv' });
   const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = `slothbot_${new Date().toISOString().slice(0,10)}.csv`;
   document.body.appendChild(link); link.click(); document.body.removeChild(link); URL.revokeObjectURL(link.href);
