@@ -1,60 +1,93 @@
 Slothbot-W
 ```mermaid
 graph TD
-    Start([1. Wake Up / Power On]) --> SetupPins["2. Setup Hardware & Init Pins<br/>(All Relays = OFF)"]
+    Start([Wake Up / Power On]) --> ReleaseHold["Release GPIO Hold<br/>(gpio_hold_dis on Pin 10)"]
     
-    SetupPins --> Delay2s["3. Wait 2 Seconds"]
-    Delay2s --> SensorRelayON["4. Turn ON Sensor Relay"]
-    SensorRelayON --> Delay40s["5. Wait 40 Seconds"]
+    ReleaseHold --> SetupPins["Setup Pins:<br/>- R_SENSOR = OFF<br/>- CHARGING = OFF<br/>- IMAX_OPTO = OFF<br/>- DRONE_FLY = HIGH (OFF)"]
+    SetupPins --> Delay2s["Delay 2s"]
     
-    Delay40s --> InitSensors["6. Initialize All Sensors:<br/>- ToF (0x30)<br/>- SCD40, BME, SHT, etc."]
-    InitSensors --> ConnectWiFi["7. Connect WiFi (AP+STA Mode)<br/>(Block until eduroam connected)"]
+    %% SENSOR BOOT
+    Delay2s --> SensorRelayON["Turn ON R_SENSOR (Pin 18)"]
+    SensorRelayON --> Wait40s["Wait 40s for Sensor Stabilization"]
+    Wait40s --> InitHW["setupHardware():<br/>- Init I2C (100kHz)<br/>- ToF XSHUT (GPIO 44) -> 0x30<br/>- Init BME, SHT, CCS, SGP, SCD40, INAs, GPS, IMU"]
     
-    %% BATTERY & SLEEP CALCULATION
-    ConnectWiFi --> ReadBatt["8. Read Battery Voltage"]
+    %% WIFI & CALC
+    InitHW --> ConnectWiFi["connectWiFi():<br/>AP+STA Mode<br/>Block until eduroam connected"]
+    ConnectWiFi --> InitTS["ThingSpeak.begin()"]
     
-    ReadBatt --> CheckBatt1{"Batt < 9.0V?"}
-    CheckBatt1 -- Yes --> SetSleep2h["Set Sleep = 2 Hours<br/>& No Drone Charging"]
+    InitTS --> ReadBatt["Read Battery Voltage (INA260)"]
     
-    CheckBatt1 -- No --> CheckBatt2{"Batt < 10.0V?"}
-    CheckBatt2 -- Yes --> SetSleep1h["Set Sleep = 1 Hour<br/>& No Drone Charging"]
+    %% BATTERY & CHARGING LOCKOUT
+    ReadBatt --> CheckV1{"Batt < 9.0V?"}
+    CheckV1 -- Yes --> SetSleep2h["Sleep = 2 Hours<br/>Allow Charging = NO"]
+    CheckV1 -- No --> CheckV2{"Batt < 10.0V?"}
+    CheckV2 -- Yes --> SetSleep1h["Sleep = 1 Hour<br/>Allow Charging = NO"]
+    CheckV2 -- No --> CheckV3{"Batt >= 11.0V?"}
+    CheckV3 -- Yes --> SetSleep30m["Sleep = 30 Mins<br/>Allow Charging = YES"]
+    CheckV3 -- No --> SetSleepDefault["Sleep = 1 Hour<br/>Allow Charging = YES"]
     
-    CheckBatt2 -- No --> CheckBatt3{"Batt >= 11.0V?"}
-    CheckBatt3 -- Yes --> SetSleep30m["Set Sleep = 30 Minutes"]
-    CheckBatt3 -- No --> SetSleepDefault["Set Sleep = 1 Hour"]
+    %% MAIN LOOP
+    SetSleep2h --> MainLoop
+    SetSleep1h --> MainLoop
+    SetSleep30m --> MainLoop
+    SetSleepDefault --> MainLoop
     
-    %% UPLOAD INITIAL DATA
-    SetSleep2h --> UploadInitial
-    SetSleep1h --> UploadInitial
-    SetSleep30m --> UploadInitial
-    SetSleepDefault --> UploadInitial
+    MainLoop["=== MAIN LOOP ==="] --> ReadSensors["readAllSensors()<br/>computeDerivedValues()<br/>uploadAll() (CH1-CH4)"]
+    ReadSensors --> ReadToggles["Read Toggles:<br/>F8 (Manual, CH2)<br/>F6 (Charging, CH4)"]
     
-    UploadInitial["9. Read All Sensors & Upload<br/>(CH1, CH2, CH3, CH4)"] --> CheckF8
+    ReadToggles --> CheckF8{"Is CH2 F8 == 1?"}
     
     %% MANUAL MODE
-    CheckF8{"Is CH2 F8 == 1?<br/>(Manual Mode)"} -- Yes --> StartWeb["10.1 Start WebServer<br/>Handle App Commands"]
-    StartWeb --> ManualLoop["Manual Loop:<br/>Stay Awake (No Deep Sleep)"]
-    
-    ManualLoop --> CheckF8Off{"Toggled OFF from<br/>Dashboard? (F8 == 0)"}
-    CheckF8Off -- No --> ManualLoop
-    
-    %% COMBINED CHECK POINT
-    CheckF8Off -- Yes --> CheckF6
-    CheckF8 -- No --> CheckF6
+    CheckF8 -- Yes --> ManualMode["runManualOverrideLoop()"]
     
     %% CHARGING MODE
-    CheckF6{"Is CH4 F6 == 1?<br/>(Charging)"} -- Yes --> ChargeSeq["10.2 Run Drone Charging Sequence()"]
+    CheckF8 -- No --> ReReadF6
+    ManualMode --> ReReadF6["Re-read CH4 F6"]
+    
+    ReReadF6 --> CheckF6{"Is CH4 F6 == 1?"}
+    
+    CheckF6 -- Yes --> CheckAllow{"Is allowCharging == true?"}
+    CheckAllow -- Yes --> ChargeMode["runDroneChargingLoop()"]
+    CheckAllow -- No --> IgnoreCharge["Print: Ignored. Batt < 10V"]
+    
     CheckF6 -- No --> DeepSleep
-    
-    ChargeSeq --> ChargeLoop["Charging Loop:<br/>Upload All Channels Every 30s<br/>Stay Awake (No Deep Sleep)"]
-    
-    ChargeLoop --> CheckStop{"SlothBot Power < 3W?<br/>OR Charging Toggled Off (F6 == 0)?"}
-    CheckStop -- No --> ChargeLoop
-    CheckStop -- Yes --> DeepSleep
+    IgnoreCharge --> DeepSleep
     
     %% DEEP SLEEP
-    DeepSleep["11. Deep Sleep Sequence:<br/>- WiFi Off<br/>- Sensor Relay = HIGH (OFF)<br/>- Enter Deep Sleep"] --> SleepNow([Sleep for Calculated Duration])
+    ChargeMode --> DeepSleep["goToDeepSleep()"]
+    DeepSleep --> SleepNow([Enter Deep Sleep])
     SleepNow -.->|Timer Wake Up| Start
+
+    %% ==========================================
+    %% SUB-LOOPS
+    %% ==========================================
+    
+    subgraph Manual Mode Loop
+        ManualMode --> WebStart["server.begin()<br/>Register all routes"]
+        WebStart --> MWhile["while(true)"]
+        MWhile --> HandleClient["server.handleClient()"]
+        HandleClient --> MCheckTime{"Every 5s:<br/>Is F8 == 0?"}
+        MCheckTime -- No --> MCheckTimeout{"App Timeout?<br/>(10 Mins)"}
+        MCheckTimeout -- No --> MWhile
+        MCheckTimeout -- Yes --> MExit
+        MCheckTime -- Yes --> MExit["Exit Manual Loop:<br/>Stop Web Server<br/>Motors OFF<br/>Relays OFF"]
+    end
+
+    subgraph Charging Loop
+        ChargeMode --> StartCharge["startChargingSequence():<br/>1. CHARGING Pin 17 = ON<br/>2. Wait 5s<br/>3. IMAX Opto (Pin 15) 3.5s / 2.5s / 0.6s"]
+        StartCharge --> CWhile["while(true)"]
+        CWhile --> CReadINA["Read Drone INA260 & Batt V"]
+        CReadINA --> CCheckF6{"Every 5s:<br/>Is F6 == 0?"}
+        CCheckF6 -- Yes --> CExit
+        CCheckF6 -- No --> CCheckBatt{"Is Batt < 9.5V?"}
+        CCheckBatt -- Yes --> CExit
+        CCheckBatt -- No --> CCheckPower{"30s Elapsed AND<br/>Power < 3.0W?"}
+        CCheckPower -- Yes --> CExit["Exit Charging:<br/>stopChargingSequence()<br/>Relays OFF, Status = 2"]
+        CCheckPower -- No --> CCheckUpload{"30s Elapsed?"}
+        CCheckUpload -- Yes --> CUpload["readAllSensors()<br/>uploadAll()"]
+        CUpload --> CWhile
+        CCheckUpload -- No --> CWhile
+    end
 ```
 
 ### 2. Exact Channel Mapping Table
